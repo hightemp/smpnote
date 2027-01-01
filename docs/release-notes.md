@@ -1,4 +1,6 @@
-The first release of smpnote, a tabbed text editor that never loses your input: close it at any
+**This is a test version before 1.0.0.** Please report what does not work.
+
+smpnote is a tabbed text editor that never loses your input: close it at any
 moment, and every tab and all unsaved text are back the next time.
 
 See the [README](https://github.com/hightemp/smpnote#readme) for the features and shortcuts.
@@ -14,7 +16,9 @@ See the [README](https://github.com/hightemp/smpnote#readme) for the features an
 
 ---
 
-Первый выпуск smpnote, редактора с вкладками, который не теряет введённое: программу можно закрыть
+**Это пробная версия перед 1.0.0.** Пожалуйста, сообщайте, что не работает.
+
+smpnote — редактор с вкладками, который не теряет введённое: программу можно закрыть
 в любой момент, а при следующем запуске вернутся все вкладки и несохранённый текст.
 
 Возможности и горячие клавиши описаны в

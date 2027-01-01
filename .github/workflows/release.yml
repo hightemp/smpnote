@@ -70,9 +70,11 @@ jobs:
       - name: Create the draft
         env:
           GH_TOKEN: ${{ github.token }}
+          # Versions before 1.0.0 are for testing.
+          PRERELEASE: ${{ startsWith(github.ref_name, 'v0.') && '--prerelease' || '' }}
         run: |
           mkdir files
           find artifacts -type f -exec mv {} files/ \;
           (cd files && sha256sum * > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag \
+          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag $PRERELEASE \
             --title "smpnote ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md
