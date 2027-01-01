@@ -48,6 +48,8 @@ pub struct Tab {
     pub selection: Option<serde_json::Value>,
     /// Offset of the first visible line.
     pub top: u64,
+    /// Properties that only the frontend understands.
+    pub view: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Default, PartialEq)]

@@ -21,7 +21,8 @@ export function applyAppearance(settings: Settings) {
 }
 
 /** Keeps the system window in step with the program. */
-export function applyToWindow({ settings, workspace, commands }: App) {
+export function applyToWindow(app: App) {
+  const { settings, workspace } = app;
   $effect.root(() => {
     $effect(() => {
       void invoke('set_system_title_bar', { enabled: settings.values.systemTitleBar });
@@ -33,7 +34,7 @@ export function applyToWindow({ settings, workspace, commands }: App) {
       $effect(() => {
         // Labels and check marks depend on these.
         void [i18n.language, settings.values];
-        untrack(() => void installSystemMenu(mainMenu(commands, settings)));
+        untrack(() => void installSystemMenu(mainMenu(app)));
       });
     }
   });

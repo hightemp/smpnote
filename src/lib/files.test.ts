@@ -15,8 +15,8 @@ it('passes arguments to the backend', async () => {
   await openFile('/a');
   await saveFile('/a', 'text', format);
   expect(calls).toEqual([
-    ['open_file', { path: '/a', encoding: 'KOI8-R' }],
-    ['open_file', { path: '/a', encoding: null }],
+    ['open_file', { path: '/a', encoding: 'KOI8-R', allowLarge: false }],
+    ['open_file', { path: '/a', encoding: null, allowLarge: false }],
     ['save_file', { path: '/a', text: 'text', format, expected: null }],
   ]);
 });

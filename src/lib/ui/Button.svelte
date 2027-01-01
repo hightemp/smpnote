@@ -4,13 +4,17 @@
   interface Props {
     /** The button that Enter is expected to press. */
     primary?: boolean;
-    onclick(): void;
+    /** Submits the surrounding form instead of running `onclick`. */
+    submit?: boolean;
+    onclick?(): void;
     children: Snippet;
   }
-  const { primary = false, onclick, children }: Props = $props();
+  const { primary = false, submit = false, onclick, children }: Props = $props();
 </script>
 
-<button type="button" class={{ primary }} {onclick}>{@render children()}</button>
+<button type={submit ? 'submit' : 'button'} class={{ primary }} {onclick}>
+  {@render children()}
+</button>
 
 <style>
   button {

@@ -5,8 +5,8 @@ export function watchWorkspace(workspace: Workspace, onChange: () => void): () =
   return $effect.root(() => {
     $effect(() => {
       void workspace.active;
-      for (const { state, path, format, dirty } of workspace.documents) {
-        void [state, path, format, dirty];
+      for (const { state, path, format, dirty, language, pinned } of workspace.documents) {
+        void [state, path, format, dirty, language, pinned];
       }
       onChange();
     });

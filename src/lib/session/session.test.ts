@@ -1,5 +1,6 @@
 import { undo } from '@codemirror/commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as bookmarks from '../editor/bookmarks';
 import type { Fingerprint } from '../files';
 import { Document } from '../workspace/document.svelte';
 import { Workspace, type WorkspaceServices } from '../workspace/workspace.svelte';
@@ -136,6 +137,7 @@ describe('restoreDocuments', () => {
     history: null,
     selection: null,
     top: 0,
+    view: null,
     ...extra,
   });
   const restoreOne = (extra?: Partial<RestoredTab>) => restoreDocuments([tab(extra)])[0]!;
@@ -186,6 +188,20 @@ describe('restoreDocuments', () => {
     undoIn(document);
     expect(document.state.doc.toString()).toBe('text of /a');
     expect(document.dirty).toBe(false);
+  });
+
+  it('remembers language, pin and bookmarks', async () => {
+    await workspace.open('/a');
+    const document = workspace.active;
+    document.language = 'Python';
+    document.pinned = true;
+    document.dispatch(bookmarks.restore(document.state, [0]));
+    await writer.save();
+    const { view } = manifest().tabs[0]!;
+    const restored = restoreOne({ view });
+    expect([restored.language, restored.pinned]).toEqual(['Python', true]);
+    expect(bookmarks.positions(restored.state)).toEqual([0]);
+    expect(restoreOne({ view: { language: 5, bookmarks: 'x' } }).language).toBeNull();
   });
 
   it('ignores damaged history and selection but keeps the text', () => {

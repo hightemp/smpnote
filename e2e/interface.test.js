@@ -20,20 +20,63 @@ test('tabs are reordered by dragging', async () => {
   await eventually(async () => assert.deepEqual(await tabs(), ['new 2', 'new 1', 'new 3']));
 });
 
+/** Opens the main menu and clicks through the labels. */
+async function choose(...labels) {
+  const [title, ...items] = labels;
+  await click(`//*[@role="menubar"]/button[text()="${title}"]`);
+  for (const item of items) {
+    await click(`//*[@role="menu"]//*[contains(@role,"menuitem")][span[text()="${item}"]]`);
+  }
+}
+
 test('the theme changes from the menu at once', async () => {
   const background = () => app.css('.cm-editor', 'background-color');
   assert.match(await background(), /255, 255, 255/);
-  await click('[role="menubar"] button:nth-child(3)');
-  await click('[role="menu"] [aria-haspopup]');
-  await click('[role="menu"] ~ [role="menu"] [role="menuitemcheckbox"]:nth-child(3)');
+  await choose('View', 'Theme', 'Dark');
   await eventually(async () => assert.match(await background(), /30, 32, 36/));
 });
 
-test('the language changes from the menu at once', async () => {
-  await click('[role="menubar"] button:nth-child(3)');
-  await click('[role="menu"] [aria-haspopup] ~ [aria-haspopup]');
-  await click('[role="menu"] ~ [role="menu"] [role="menuitemcheckbox"]:nth-child(3)');
+test('languages are highlighted', async () => {
+  const editor = await app.find('[role="textbox"]');
+  await editor.type('return value');
+  await choose('View', 'Syntax', 'J', 'JavaScript');
   await eventually(async () =>
-    assert.deepEqual(await app.findAll('[role="menubar"] button'), ['Файл', 'Правка', 'Вид']),
+    assert.match(
+      await app.css('//*[contains(@class,"cm-line")]/span[text()="return"]', 'color'),
+      /201, 160, 255/,
+    ),
+  );
+});
+
+test('showing line breaks keeps the height of empty lines', async () => {
+  const editor = await app.find('[role="textbox"]');
+  await editor.type('\uE007\uE007');
+  const height = () => app.css('.cm-line:nth-child(2)', 'height');
+  const before = await height();
+  await choose('View', 'Show spaces and line breaks');
+  await eventually(() => app.find('.line-end-empty'));
+  assert.equal(await height(), before);
+  await choose('View', 'Show spaces and line breaks');
+});
+
+test('search selects a match and the selection stays visible', async () => {
+  await (await app.find('[role="textbox"]')).type('\uE009f\uE000');
+  await (await eventually(() => app.find('[role="search"] input'))).type('value\uE007');
+  await eventually(() => app.find('.cm-selectionBackground'));
+  await eventually(() => app.find('.highlight-search'));
+  const depth = async (layer) => Number(await app.css(layer, 'z-index'));
+  assert.ok((await depth('.cm-selectionLayer')) > (await depth('.search-layer')));
+  await click('[aria-label="Close search"]');
+});
+
+test('the language of the interface changes from the menu at once', async () => {
+  await choose('View', 'Language', 'Русский');
+  await eventually(async () =>
+    assert.deepEqual(await app.findAll('[role="menubar"] button'), [
+      'Файл',
+      'Правка',
+      'Поиск',
+      'Вид',
+    ]),
   );
 });

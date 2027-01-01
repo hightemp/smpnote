@@ -39,6 +39,7 @@ export class SessionWriter {
         fingerprint: document.fingerprint,
         selection: document.state.selection.toJSON() as unknown,
         top: document.top,
+        view: document.viewProperties as unknown,
       },
     }));
 

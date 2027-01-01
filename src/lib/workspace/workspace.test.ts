@@ -25,6 +25,8 @@ beforeEach(() => {
     pickSave: vi.fn<WorkspaceServices['pickSave']>(async () => null),
     confirmClose: vi.fn<WorkspaceServices['confirmClose']>(async () => 'cancel'),
     confirmOverwrite: vi.fn<WorkspaceServices['confirmOverwrite']>(async () => false),
+    confirmDiscard: vi.fn<WorkspaceServices['confirmDiscard']>(async () => false),
+    confirmLarge: vi.fn<WorkspaceServices['confirmLarge']>(async () => false),
     report: vi.fn<WorkspaceServices['report']>(),
   };
   workspace = new Workspace(services);
@@ -299,4 +301,83 @@ describe('closing a changed tab', () => {
     expect(await workspace.close(document)).toBe(false);
     expect(isOpen()).toBe(true);
   });
+});
+
+describe('groups of tabs', () => {
+  let tabs: Document[];
+  beforeEach(async () => {
+    tabs = [];
+    for (const path of ['/a', '/b', '/c', '/d']) tabs.push(await opened(path));
+    workspace.activate(tabs[1]!);
+  });
+
+  it('keep pinned tabs in front', () => {
+    workspace.pin(tabs[2]!, true);
+    expect(titles()).toEqual(['c', 'a', 'b', 'd']);
+    workspace.move(tabs[0]!, 0);
+    workspace.move(tabs[2]!, 3);
+    expect(titles()).toEqual(['c', 'a', 'b', 'd']);
+    workspace.pin(tabs[2]!, false);
+    expect(titles()).toEqual(['c', 'a', 'b', 'd']);
+  });
+
+  it('close together, sparing pinned tabs', async () => {
+    workspace.pin(tabs[3]!, true);
+    await workspace.closeOthers();
+    expect(titles()).toEqual(['d', 'b']);
+  });
+
+  it('close to the right or without changes', async () => {
+    type(tabs[3]!, '!');
+    await workspace.closeUnchanged();
+    expect(titles()).toEqual(['d']);
+    await workspace.open('/x');
+    await workspace.open('/y');
+    workspace.activate(tabs[3]!);
+    await workspace.closeToTheRight();
+    expect(titles()).toEqual(['d']);
+  });
+
+  it('stop closing when the user cancels', async () => {
+    type(tabs[0]!, '!');
+    expect(await workspace.closeOthers()).toBe(false);
+    expect(titles()).toEqual(['a', 'b', 'c', 'd']);
+  });
+});
+
+describe('reopening in another encoding', () => {
+  it('reads the file again', async () => {
+    const document = await opened('/a');
+    services.openFile.mockResolvedValue(
+      file('другое', { format: { ...document.format, encoding: 'KOI8-R' } }),
+    );
+    await workspace.reopen(document, 'KOI8-R');
+    expect(services.openFile).toHaveBeenLastCalledWith('/a', 'KOI8-R', false);
+    expect(document.state.doc.toString()).toBe('другое');
+    expect(document.format.encoding).toBe('KOI8-R');
+    expect(document.dirty).toBe(false);
+  });
+
+  it('asks before dropping unsaved changes', async () => {
+    const document = await opened('/a');
+    type(document, '!');
+    services.openFile.mockClear();
+    await workspace.reopen(document, 'KOI8-R');
+    expect(services.openFile).not.toHaveBeenCalled();
+    services.confirmDiscard.mockResolvedValue(true);
+    await workspace.reopen(document, 'KOI8-R');
+    expect(document.dirty).toBe(false);
+  });
+});
+
+it('opens huge files only after a warning', async () => {
+  services.openFile.mockImplementation(async (_path, _encoding, large) => {
+    if (!large) throw new FileError({ kind: 'tooLarge', size: 200_000_000 });
+    return file('huge');
+  });
+  await workspace.open('/huge');
+  expect(titles()).toEqual(['new 1']);
+  services.confirmLarge.mockResolvedValue(true);
+  await workspace.open('/huge');
+  expect(titles()).toEqual(['huge']);
 });

@@ -5,6 +5,8 @@ export interface Command {
   label(): string;
   /** As returned by `shortcut()`. */
   shortcut?: string;
+  /** Further shortcuts, which menus do not show. */
+  aliases?: string[];
   /** The editor handles the shortcut itself; here it is only shown. */
   native?: boolean;
   enabled?(): boolean;
@@ -15,10 +17,19 @@ export interface Command {
 
 const MAC_SYMBOLS: Record<string, string> = { Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Mod: '⌘' };
 
+const KEY_NAMES: Record<string, string> = {
+  Equal: '+',
+  Minus: '-',
+  Slash: '/',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+};
+
 /** Formats a shortcut the way the system shows it. */
 export function formatShortcut(shortcut: string, mac = isMac): string {
   const parts = shortcut.split('+');
-  const key = parts.pop()!;
+  const last = parts.pop()!;
+  const key = KEY_NAMES[last] ?? last;
   if (!mac) return [...parts.map((part) => (part === 'Mod' ? 'Ctrl' : part)), key].join('+');
   const modifiers = Object.keys(MAC_SYMBOLS).filter((name) => parts.includes(name));
   return modifiers.map((name) => MAC_SYMBOLS[name]).join('') + key;

@@ -2,6 +2,8 @@ import { EditorSelection, EditorState } from '@codemirror/state';
 import { describe, expect, it, vi } from 'vitest';
 import { clipboardText, insertClipboard } from '../editor/clipboard';
 import { Workspace, type WorkspaceServices } from '../workspace/workspace.svelte';
+import { Forms } from '../forms/forms.svelte';
+import { Search } from '../search/search.svelte';
 import { Settings } from '../settings/settings.svelte';
 import { createCommands, type CommandContext } from './commands';
 import { createKeyHandler } from './keys';
@@ -12,6 +14,9 @@ function setup() {
   const context = {
     workspace,
     settings: new Settings({}, vi.fn()),
+    search: new Search(workspace),
+    forms: new Forms(),
+    tell: vi.fn(),
     editor: () => null,
     exit: vi.fn(),
     clipboard: { read: vi.fn(async () => ''), write: vi.fn(async () => {}) },

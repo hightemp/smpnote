@@ -1,4 +1,10 @@
-import { FileError, type FileErrorDetails, type openFile, type saveFile } from '../files';
+import {
+  FileError,
+  type FileErrorDetails,
+  type OpenedFile,
+  type openFile,
+  type saveFile,
+} from '../files';
 import { Document, lowestFreeNumber } from './document.svelte';
 
 /** Everything the workspace needs from the outside world. */
@@ -11,6 +17,10 @@ export interface WorkspaceServices {
   pickSave(suggestion: string): Promise<string | null>;
   confirmClose(title: string): Promise<'save' | 'discard' | 'cancel'>;
   confirmOverwrite(title: string): Promise<boolean>;
+  /** Asks whether unsaved changes may be dropped to read the file again. */
+  confirmDiscard(title: string): Promise<boolean>;
+  /** Asks whether to open a file that needs a lot of memory. */
+  confirmLarge(path: string, size: number): Promise<boolean>;
   report(error: FileError, path: string): void;
 }
 
@@ -47,9 +57,36 @@ export class Workspace {
     this.active = this.documents[(index + step + count) % count]!;
   }
 
+  /** Moves a tab. Pinned tabs always stay in front of the others. */
   move(document: Document, index: number) {
     const rest = this.documents.filter((d) => d !== document);
-    this.documents = rest.toSpliced(index, 0, document);
+    const pinned = rest.filter((d) => d.pinned).length;
+    const target = document.pinned ? Math.min(index, pinned) : Math.max(index, pinned);
+    this.documents = rest.toSpliced(target, 0, document);
+  }
+
+  pin(document: Document, pinned: boolean) {
+    const index = this.documents.indexOf(document);
+    document.pinned = pinned;
+    // Right behind the other pinned tabs, or as close to the old place as allowed.
+    this.move(document, pinned ? Infinity : index);
+  }
+
+  closeOthers = () => this.closeAll((d) => d !== this.active);
+
+  closeToTheRight = () => {
+    const index = this.documents.indexOf(this.active);
+    return this.closeAll((d) => this.documents.indexOf(d) > index);
+  };
+
+  closeUnchanged = () => this.closeAll((d) => !d.dirty);
+
+  /** Closes matching tabs that are not pinned. Returns false when the user cancelled. */
+  private async closeAll(matches: (document: Document) => boolean): Promise<boolean> {
+    for (const document of this.documents.filter((d) => !d.pinned && matches(d))) {
+      if (!(await this.close(document))) return false;
+    }
+    return true;
   }
 
   /** Closes a tab, asking about unsaved changes. Returns false when the tab stays open. */
@@ -77,7 +114,9 @@ export class Workspace {
     if (this.activatePath(path)) return;
     let document: Document;
     try {
-      document = Document.fromFile(path, await this.services.openFile(path));
+      const file = await this.read(path);
+      if (!file) return;
+      document = Document.fromFile(path, file);
     } catch (error) {
       this.report(error, path);
       return;
@@ -88,6 +127,30 @@ export class Workspace {
       ? this.documents.map((d) => (d === this.active ? document : d))
       : [...this.documents, document];
     this.active = document;
+  }
+
+  /** Reads the file of a document again, interpreting it in the given encoding. */
+  async reopen(document: Document, encoding: string) {
+    const { path } = document;
+    if (path === null) return;
+    if (document.dirty && !(await this.services.confirmDiscard(document.title))) return;
+    try {
+      const file = await this.read(path, encoding);
+      if (file) document.reload(file);
+    } catch (error) {
+      this.report(error, path);
+    }
+  }
+
+  /** Returns null when the user decides not to open a huge file. */
+  private async read(path: string, encoding: string | null = null): Promise<OpenedFile | null> {
+    try {
+      return await this.services.openFile(path, encoding, false);
+    } catch (error) {
+      if (!(error instanceof FileError) || error.details.kind !== 'tooLarge') throw error;
+      if (!(await this.services.confirmLarge(path, error.details.size))) return null;
+      return this.services.openFile(path, encoding, true);
+    }
   }
 
   /** Returns true when the document is safely on disk. */

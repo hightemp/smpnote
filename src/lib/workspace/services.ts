@@ -30,6 +30,28 @@ export function createServices(dialogs: Dialogs): WorkspaceServices {
         ],
         cancel: 'cancel',
       })) === 'overwrite',
+    confirmDiscard: async (title) =>
+      (await dialogs.ask({
+        message: t('reopen.question', { title }),
+        buttons: [
+          { value: 'cancel', label: t('dialog.cancel') },
+          { value: 'reopen', label: t('reopen.confirm') },
+        ],
+        cancel: 'cancel',
+      })) === 'reopen',
+    confirmLarge: async (path, size) =>
+      (await dialogs.ask({
+        message: t('large.question', {
+          path,
+          size: Math.round(size / 1e6),
+          memory: Math.ceil((size * 15) / 1e9),
+        }),
+        buttons: [
+          { value: 'cancel', label: t('dialog.cancel') },
+          { value: 'open', label: t('large.open') },
+        ],
+        cancel: 'cancel',
+      })) === 'open',
     report: (error, path) => void dialogs.tell(`${describe(error)}\n${path}`),
   };
 }

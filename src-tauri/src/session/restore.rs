@@ -42,6 +42,7 @@ pub struct RestoredTab {
     pub history: Option<String>,
     pub selection: Option<serde_json::Value>,
     pub top: u64,
+    pub view: Option<serde_json::Value>,
 }
 
 /// Restores every tab. Fails only when stored texts exist but cannot be read: continuing would
@@ -88,6 +89,7 @@ fn restore_tab(store: &Store, tab: Tab) -> io::Result<Option<RestoredTab>> {
         history,
         selection: tab.selection,
         top: tab.top,
+        view: tab.view,
         text: content.text,
         dirty: content.dirty,
         saved_text: content.saved_text,
@@ -189,7 +191,8 @@ fn open_known(path: &str, tab: &Tab) -> Result<OpenedFile, FileError> {
     });
     let format = tab.saved_format.as_ref().or(tab.format.as_ref());
     let encoding = format.filter(|_| unchanged).map(|f| f.encoding.clone());
-    open_file(path, encoding)
+    // The user already agreed to open it, however big it is.
+    open_file(path, encoding, Some(true))
 }
 
 #[cfg(test)]
@@ -215,7 +218,7 @@ mod tests {
         let store = Store::open(&dir.path().join("session")).unwrap();
         let file = dir.path().join("a.txt");
         fs::write(&file, "disk").unwrap();
-        let opened = open_file(file.clone(), None).unwrap();
+        let opened = open_file(file.clone(), None, None).unwrap();
         let tab = Tab {
             id: "a".into(),
             path: Some(file.to_string_lossy().into_owned()),
@@ -343,7 +346,7 @@ mod tests {
             eol,
         };
         fs::write(&fixture.file, b"\xe4\xe0").unwrap();
-        let opened = open_file(fixture.file.clone(), Some("windows-1251".into())).unwrap();
+        let opened = open_file(fixture.file.clone(), Some("windows-1251".into()), None).unwrap();
         fixture.tab.fingerprint = Some(opened.fingerprint);
         fixture.tab.saved_format = Some(known(opened.format.eol));
         let utf8 = FileFormat {
@@ -383,7 +386,7 @@ mod tests {
         let mut fixture = fixture();
         // Too short to be detected reliably.
         fs::write(&fixture.file, b"\xe4\xe0").unwrap();
-        let opened = open_file(fixture.file.clone(), Some("windows-1251".into())).unwrap();
+        let opened = open_file(fixture.file.clone(), Some("windows-1251".into()), None).unwrap();
         fixture.tab.format = Some(opened.format);
         fixture.tab.fingerprint = Some(opened.fingerprint);
         let tab = fixture.restore_tab();

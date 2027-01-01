@@ -12,6 +12,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// The editor needs about 15 times as much memory as the file is big.
+const LARGE_FILE: u64 = 100_000_000;
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct FileFormat {
@@ -41,6 +44,10 @@ pub enum FileError {
     /// The file changed since the given fingerprint was taken; nothing was written.
     ChangedOnDisk,
     UnknownEncoding,
+    /// Opening needs a lot of memory and has to be allowed explicitly.
+    TooLarge {
+        size: u64,
+    },
     Unmappable {
         character: char,
         line: usize,
@@ -51,7 +58,19 @@ pub enum FileError {
 }
 
 #[tauri::command(async)]
-pub fn open_file(path: PathBuf, encoding: Option<String>) -> Result<OpenedFile, FileError> {
+pub fn open_file(
+    path: PathBuf,
+    encoding: Option<String>,
+    allow_large: Option<bool>,
+) -> Result<OpenedFile, FileError> {
+    if allow_large != Some(true)
+        && let Ok(metadata) = std::fs::metadata(&path)
+        && metadata.len() > LARGE_FILE
+    {
+        return Err(FileError::TooLarge {
+            size: metadata.len(),
+        });
+    }
     let forced = encoding.as_deref().map(find_encoding).transpose()?;
     let (bytes, fingerprint) = fingerprint::read(&path).map_err(|e| describe(e, &path))?;
     let decoded = text::decode(&bytes, forced);
@@ -136,7 +155,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let path = dir.path().join("a.txt");
         fs::write(&path, b"\xcf\xf0\xe8\xe2\xe5\xf2, \xec\xe8\xf0\r\n").unwrap();
-        let file = open_file(path.clone(), None).unwrap();
+        let file = open_file(path.clone(), None, None).unwrap();
         assert_eq!(file.text, "Привет, мир\n");
         assert_eq!(file.format.encoding, "windows-1251");
 
@@ -159,7 +178,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let path = dir.path().join("a.txt");
         fs::write(&path, "mine").unwrap();
-        let file = open_file(path.clone(), None).unwrap();
+        let file = open_file(path.clone(), None, None).unwrap();
         fs::write(&path, "theirs").unwrap();
 
         let stale = Some(file.fingerprint);
@@ -176,7 +195,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let path = dir.path().join("a.txt");
         fs::write(&path, "a").unwrap();
-        let file = open_file(path.clone(), None).unwrap();
+        let file = open_file(path.clone(), None, None).unwrap();
         fs::remove_file(&path).unwrap();
         save_file(
             path.clone(),
@@ -210,19 +229,36 @@ mod tests {
     }
 
     #[test]
+    fn huge_files_are_opened_only_on_request() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("big");
+        fs::File::create(&path)
+            .unwrap()
+            .set_len(LARGE_FILE + 1)
+            .unwrap();
+        let error = open_file(path.clone(), None, None).unwrap_err();
+        assert_eq!(
+            error,
+            FileError::TooLarge {
+                size: LARGE_FILE + 1
+            }
+        );
+    }
+
+    #[test]
     fn errors_are_typed() {
         let dir = tempdir().unwrap();
         let missing = dir.path().join("none");
         assert_eq!(
-            open_file(missing.clone(), None).unwrap_err(),
+            open_file(missing.clone(), None, None).unwrap_err(),
             FileError::NotFound
         );
         assert_eq!(
-            open_file(dir.path().into(), None).unwrap_err(),
+            open_file(dir.path().into(), None, None).unwrap_err(),
             FileError::IsDirectory
         );
         assert_eq!(
-            open_file(missing.clone(), Some("klingon".into())).unwrap_err(),
+            open_file(missing.clone(), Some("klingon".into()), None).unwrap_err(),
             FileError::UnknownEncoding
         );
         let error = FileError::Unmappable {

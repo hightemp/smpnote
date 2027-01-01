@@ -27,6 +27,7 @@ import {
   rectangularSelection,
 } from '@codemirror/view';
 import { t } from '../i18n/i18n.svelte';
+import { bookmarks } from './bookmarks';
 import { highlightLayers } from './highlights';
 import { invisibles } from './invisibles';
 import { editorTheme, syntaxTheme } from './theme';
@@ -41,6 +42,7 @@ const LONG_LINE = 100_000;
 
 const languageSlot = new Compartment();
 const optionsSlot = new Compartment();
+const readOnlySlot = new Compartment();
 
 export interface ViewOptions {
   wrap: boolean;
@@ -54,6 +56,9 @@ export const setLanguage = (support: LanguageSupport | null) =>
       ? [support, syntaxTheme, indentOnInput(), closeBrackets(), keymap.of(closeBracketsKeymap)]
       : [],
   );
+
+export const setReadOnly = (readOnly: boolean) =>
+  readOnlySlot.reconfigure(EditorState.readOnly.of(readOnly));
 
 export const setViewOptions = (options: ViewOptions) =>
   optionsSlot.reconfigure([
@@ -80,6 +85,7 @@ export function detectIndent(text: string): string {
 
 function extensions(text: string, readOnly: boolean): Extension {
   return [
+    bookmarks,
     lineNumbers(),
     highlightActiveLineGutter(),
     foldGutter(),
@@ -90,7 +96,7 @@ function extensions(text: string, readOnly: boolean): Extension {
     rectangularSelection(),
     crosshairCursor(),
     isLarge(text) ? [] : bracketMatching(),
-    EditorState.readOnly.of(readOnly),
+    readOnlySlot.of(EditorState.readOnly.of(readOnly)),
     EditorState.tabSize.of(4),
     indentUnit.of(detectIndent(text)),
     EditorView.contentAttributes.of(() => ({ 'aria-label': t('app.editor') })),

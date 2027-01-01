@@ -5,8 +5,10 @@ import type { Command } from './command';
 export function createKeyHandler(commands: Record<string, Command>, blocked: () => boolean) {
   const byShortcut = new Map(
     Object.values(commands)
-      .filter((command) => command.shortcut && !command.native)
-      .map((command) => [command.shortcut, command]),
+      .filter((command) => !command.native)
+      .flatMap((command) =>
+        [command.shortcut, ...(command.aliases ?? [])].map((keys) => [keys, command] as const),
+      ),
   );
   return (event: KeyboardEvent) => {
     const command = byShortcut.get(shortcut(event) ?? '');

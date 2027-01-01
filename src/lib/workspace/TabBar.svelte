@@ -143,15 +143,19 @@
               aria-label={t('tab.unsaved')}
             ></span>{/if}
         </button>
-        <button
-          type="button"
-          class="icon"
-          tabindex="-1"
-          aria-label={t('tab.close', { title: document.title })}
-          onclick={() => workspace.close(document)}
-        >
-          <Icon name="close" />
-        </button>
+        {#if document.pinned}
+          <span class="pin" aria-hidden="true"><Icon name="pin" /></span>
+        {:else}
+          <button
+            type="button"
+            class="icon"
+            tabindex="-1"
+            aria-label={t('tab.close', { title: document.title })}
+            onclick={() => workspace.close(document)}
+          >
+            <Icon name="close" />
+          </button>
+        {/if}
       </div>
     {/each}
   </div>
@@ -261,6 +265,11 @@
     margin-left: 6px;
     border-radius: 50%;
     background: var(--dirty);
+  }
+
+  .pin {
+    width: 22px;
+    color: var(--accent);
   }
 
   .icon {

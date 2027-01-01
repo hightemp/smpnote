@@ -1,5 +1,6 @@
 import { Text, type EditorState, type TransactionSpec } from '@codemirror/state';
-import { createState, isLarge, restoreState } from '../editor/state';
+import * as bookmarks from '../editor/bookmarks';
+import { createState, isLarge, restoreState, setReadOnly } from '../editor/state';
 import { t } from '../i18n/i18n.svelte';
 import type { FileFormat, Fingerprint, OpenedFile } from '../files';
 
@@ -26,6 +27,13 @@ export interface DocumentSnapshot {
   history: string | null;
   selection: unknown;
   top: number;
+  view: unknown;
+}
+
+interface ViewProperties {
+  language: string | null;
+  pinned: boolean;
+  bookmarks: number[];
 }
 
 /** An open text. It knows nothing about the views that display it. */
@@ -38,8 +46,12 @@ export class Document {
   readonly untitledNumber: number | null;
   format: FileFormat = $state.raw(defaultFormat());
   fingerprint: Fingerprint | null = null;
-  readonly readOnly: boolean;
-  readonly mixedEol: boolean;
+  /** Saving would corrupt the file, so editing is switched off. */
+  readOnly: boolean = $state(false);
+  /** The file mixes line breaks; saving will make them all the same. */
+  mixedEol: boolean = $state(false);
+  /** Pinned tabs stay in front and survive closing of groups. */
+  pinned = $state(false);
   /** Language chosen by the user: its name, '' for normal text, null for automatic. */
   language: string | null = $state(null);
   /** The language in effect, set once its parser is loaded. */
@@ -101,6 +113,10 @@ export class Document {
     document.savedFormat = snapshot.savedFormat ?? document.format;
     document.fingerprint = snapshot.fingerprint;
     document.top = Math.min(snapshot.top, document.state.doc.length);
+    const view = (snapshot.view ?? {}) as Partial<Record<keyof ViewProperties, unknown>>;
+    if (typeof view.language === 'string') document.language = view.language;
+    document.pinned = view.pinned === true;
+    document.dispatch(bookmarks.restore(document.state, view.bookmarks));
     return document;
   }
 
@@ -125,6 +141,34 @@ export class Document {
     this.savedFormat = format;
     this.saved = text;
     this.fingerprint = fingerprint;
+    this.mixedEol = false;
+  }
+
+  /** Takes over the file as it is now. The old text can be brought back with undo. */
+  reload(file: OpenedFile) {
+    const { state } = this;
+    const text = state.toText(file.text);
+    this.dispatch({
+      changes: { from: 0, to: state.doc.length, insert: text },
+      selection: { anchor: Math.min(state.selection.main.head, text.length) },
+      effects: setReadOnly(file.readOnly),
+      userEvent: 'input.reload',
+    });
+    this.saved = this.state.doc;
+    this.format = this.savedFormat = file.format;
+    this.fingerprint = file.fingerprint;
+    this.readOnly = file.readOnly;
+    this.mixedEol = file.mixedEol;
+    this.large = isLarge(file.text);
+  }
+
+  /** Properties of the tab that only matter to the interface, for the session. */
+  get viewProperties(): ViewProperties {
+    return {
+      language: this.language,
+      pinned: this.pinned,
+      bookmarks: bookmarks.positions(this.state),
+    };
   }
 
   private load(text: string) {

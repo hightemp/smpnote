@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { Eol } from '../files';
   import { t } from '../i18n/i18n.svelte';
+  import { syntaxMenu } from '../menu/model';
   import type { MenuEntry, Menus } from '../menu/menus.svelte';
+  import { tooltip } from '../ui/tooltip';
   import type { Workspace } from '../workspace/workspace.svelte';
   import { countCharacters, cursorPosition } from './position';
 
@@ -10,6 +12,8 @@
   const active = $derived(workspace.active);
   const position = $derived(cursorPosition(active.state));
   const selected = $derived(countCharacters(active.state));
+
+  const syntax = $derived(active.languageName ?? t('syntax.normal'));
 
   const eols: Eol[] = ['lf', 'crlf', 'cr'];
   const encodings = [
@@ -32,13 +36,23 @@
       checked: () => active.format.eol === eol,
       run: () => (active.format = { ...active.format, eol }),
     }));
-  const encodingMenu = (): MenuEntry[] =>
-    encodings.map((choice) => ({
+  const encodingMenu = (): MenuEntry[] => [
+    ...encodings.map((choice) => ({
       label: () => encodingName(choice),
       enabled: () => !active.readOnly,
       checked: () => active.format.encoding === choice.encoding && active.format.bom === choice.bom,
       run: () => (active.format = { ...active.format, ...choice }),
-    }));
+    })),
+    'separator',
+    {
+      label: () => t('encoding.reopen'),
+      entries: [...new Set(encodings.map(({ encoding }) => encoding))].map((encoding) => ({
+        label: () => encoding,
+        enabled: () => active.path !== null,
+        run: () => workspace.reopen(active, encoding),
+      })),
+    },
+  ];
 
   function toggle(event: MouseEvent, owner: string, entries: MenuEntry[]) {
     const { left, top } = (event.currentTarget as Element).getBoundingClientRect();
@@ -56,6 +70,17 @@
     <span>{t('status.readOnly')}</span>
   {/if}
   <span>{t('status.lines', { count: active.state.doc.lines })}</span>
+  <button
+    type="button"
+    data-menu-opener
+    aria-label={t('status.syntax', { name: syntax })}
+    onclick={(event) => toggle(event, 'syntax', syntaxMenu(workspace))}
+  >
+    {syntax}
+  </button>
+  {#if active.mixedEol}
+    <span class="warning" {@attach tooltip(() => t('status.mixedEol'))}>⚠</span>
+  {/if}
   <button
     type="button"
     data-menu-opener
@@ -92,6 +117,11 @@
   span {
     align-self: center;
     padding: 0 8px;
+  }
+
+  .warning {
+    padding: 0 4px;
+    color: var(--dirty);
   }
 
   .space {

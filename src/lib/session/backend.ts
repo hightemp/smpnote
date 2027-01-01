@@ -16,6 +16,8 @@ export interface SessionTab {
   selection: unknown;
   /** Offset of the first visible line. */
   top: number;
+  /** Properties that only the interface understands. */
+  view: unknown;
 }
 
 export interface SessionManifest {
@@ -41,6 +43,7 @@ export interface RestoredTab {
   history: string | null;
   selection: unknown;
   top: number;
+  view: unknown;
 }
 
 export interface RestoredSession {

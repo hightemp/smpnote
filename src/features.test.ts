@@ -1,0 +1,133 @@
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import AppView from './App.svelte';
+import { createApp, type App } from './lib/app';
+import { bookmarkedLines } from './lib/editor/bookmarks';
+import { Settings } from './lib/settings/settings.svelte';
+
+let app: App;
+beforeEach(() => {
+  app = createApp({
+    settings: new Settings({}, vi.fn()),
+    frame: { maximized: false, focused: true, minimize() {}, toggleMaximize() {}, close() {} },
+    clipboard: { read: async () => '', write: async () => {} },
+  });
+  render(AppView, { app });
+});
+
+const editor = () => screen.getByRole('textbox', { name: 'Editor' });
+const text = () => app.workspace.active.state.doc.toString();
+const write = (insert: string) =>
+  app.workspace.active.dispatch({
+    changes: { from: 0, to: app.workspace.active.state.doc.length, insert },
+  });
+const press = (key: string, code: string, modifiers: KeyboardEventInit = {}) =>
+  fireEvent.keyDown(document.activeElement ?? document.body, { key, code, ...modifiers });
+const ctrl = { ctrlKey: true };
+
+describe('search panel', () => {
+  const field = (name: string) => screen.getByRole('textbox', { name });
+  beforeEach(async () => {
+    write('one two\none');
+    await press('f', 'KeyF', ctrl);
+  });
+
+  it('finds while typing and walks with Enter', async () => {
+    expect(field('Find')).toHaveFocus();
+    await fireEvent.input(field('Find'), { target: { value: 'one' } });
+    expect(screen.getByText('2 matches')).toBeInTheDocument();
+    await press('Enter', 'Enter');
+    await press('Enter', 'Enter');
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
+    expect(app.workspace.active.state.selection.main.from).toBe(8);
+    expect(field('Find')).toHaveFocus();
+  });
+
+  it('closes with Escape and returns to the text', async () => {
+    await press('Escape', 'Escape');
+    expect(screen.queryByRole('search')).toBeNull();
+    expect(editor()).toHaveFocus();
+  });
+
+  it('replaces everything', async () => {
+    await fireEvent.input(field('Find'), { target: { value: 'ONE' } });
+    await fireEvent.input(field('Replace with'), { target: { value: '1' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Replace all' }));
+    expect(text()).toBe('1 two\n1');
+  });
+
+  it('explains a broken regular expression', async () => {
+    await fireEvent.click(screen.getByRole('radio', { name: /Regular/ }));
+    await fireEvent.input(field('Find'), { target: { value: '(' } });
+    expect(field('Find')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('lists matches of all tabs and jumps to them', async () => {
+    app.workspace.create();
+    write('x\none');
+    await tick();
+    await fireEvent.input(field('Find'), { target: { value: 'one' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Find in all tabs' }));
+    const results = await screen.findByRole('region', { name: 'Search results' });
+    expect(results).toHaveTextContent('new 1');
+    const rows = within(results).getAllByRole('button', { name: /one/ });
+    expect(rows).toHaveLength(3);
+    await fireEvent.click(rows[1]!);
+    expect(app.workspace.active.title).toBe('new 1');
+    expect(app.workspace.active.state.selection.main.from).toBe(8);
+  });
+});
+
+describe('forms', () => {
+  it('go to a line', async () => {
+    write('a\nb\nc');
+    await press('g', 'KeyG', ctrl);
+    const field = await screen.findByRole('textbox', { name: 'Line (1 – 3)' });
+    expect(field).toHaveFocus();
+    await fireEvent.input(field, { target: { value: '2' } });
+    await fireEvent.submit(field.closest('form')!);
+    expect(app.workspace.active.state.selection.main.from).toBe(2);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('fill a column with numbers', async () => {
+    write('a\nb');
+    await press('c', 'KeyC', { altKey: true });
+    await fireEvent.click(await screen.findByRole('radio', { name: 'Numbers' }));
+    await fireEvent.input(screen.getByRole('textbox', { name: 'Start' }), {
+      target: { value: '9' },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Insert' }));
+    expect(text()).toBe('9a\n10b');
+  });
+});
+
+it('changes lines and bookmarks with commands', async () => {
+  write('b\na');
+  app.commands['lines.sortAscending'].run();
+  expect(text()).toBe('a\nb');
+  await press('F2', 'F2', ctrl);
+  expect(bookmarkedLines(app.workspace.active.state)).toEqual([1]);
+});
+
+it('zooms within limits', async () => {
+  const size = () => app.settings.values.fontSize;
+  await press('+', 'NumpadAdd', ctrl);
+  expect(size()).toBe(15);
+  await press('0', 'Digit0', ctrl);
+  expect(size()).toBe(14);
+  await fireEvent.wheel(editor(), { deltaY: 100, ctrlKey: true });
+  expect(size()).toBe(13);
+  app.settings.set('fontSize', 6);
+  await press('-', 'Minus', ctrl);
+  expect(size()).toBe(6);
+});
+
+it('chooses a language from the status bar', async () => {
+  await fireEvent.click(screen.getByRole('button', { name: /Language: Normal text/ }));
+  const group = await screen.findByRole('menuitem', { name: 'P' });
+  await fireEvent.click(group);
+  await fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Python' }));
+  expect(await screen.findByRole('button', { name: /Language: Python/ })).toBeInTheDocument();
+});

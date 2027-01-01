@@ -28,6 +28,7 @@ export type FileErrorDetails =
     }
   // Raised by the frontend itself.
   | { kind: 'readOnly' | 'alreadyOpen' }
+  | { kind: 'tooLarge'; size: number }
   | { kind: 'unmappable'; character: string; line: number }
   | { kind: 'io'; message: string };
 
@@ -49,9 +50,16 @@ async function call<T>(command: string, args: Record<string, unknown>): Promise<
   }
 }
 
-/** Reads a file, detecting its encoding unless one is given. */
-export function openFile(path: string, encoding: string | null = null): Promise<OpenedFile> {
-  return call('open_file', { path, encoding });
+/**
+ * Reads a file, detecting its encoding unless one is given. Fails with `tooLarge` for huge files
+ * unless `allowLarge` is set.
+ */
+export function openFile(
+  path: string,
+  encoding: string | null = null,
+  allowLarge = false,
+): Promise<OpenedFile> {
+  return call('open_file', { path, encoding, allowLarge });
 }
 
 /** Saves a file. With `expected`, fails with `changedOnDisk` instead of overwriting foreign edits. */

@@ -81,8 +81,10 @@ export async function launch({ dataDirectory = temporaryDirectory() } = {}) {
     const session = `/session/${sessionId}`;
     return {
       title: () => call('GET', `${session}/title`),
+      /** Finds by CSS, or by XPath when the selector starts with `/`. */
       async find(selector) {
-        const body = { using: 'css selector', value: selector };
+        const using = selector.startsWith('/') ? 'xpath' : 'css selector';
+        const body = { using, value: selector };
         const id = (await call('POST', `${session}/element`, body))[ELEMENT];
         return {
           text: () => call('GET', `${session}/element/${id}/text`),
@@ -117,7 +119,8 @@ export async function launch({ dataDirectory = temporaryDirectory() } = {}) {
         await call('POST', `${session}/actions`, { actions: [mouse] });
       },
       css: async (selector, property) => {
-        const body = { using: 'css selector', value: selector };
+        const using = selector.startsWith('/') ? 'xpath' : 'css selector';
+        const body = { using, value: selector };
         const id = (await call('POST', `${session}/element`, body))[ELEMENT];
         return call('GET', `${session}/element/${id}/css/${property}`);
       },
