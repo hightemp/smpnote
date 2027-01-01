@@ -28,6 +28,7 @@
     'systemTitleBar',
     'wrap',
     'invisibles',
+    'minimap',
     'indentWithTabs',
   ] as const;
 
@@ -94,7 +95,10 @@
       {#each switches as name (name)}
         <Checkbox
           label={t(
-            name === 'systemTitleBar' || name === 'wrap' || name === 'invisibles'
+            name === 'systemTitleBar' ||
+              name === 'wrap' ||
+              name === 'invisibles' ||
+              name === 'minimap'
               ? `view.${name}`
               : `settings.${name}`,
           )}

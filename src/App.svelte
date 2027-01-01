@@ -5,10 +5,10 @@
   import { createKeyHandler } from './lib/commands/keys';
   import DialogHost from './lib/dialog/DialogHost.svelte';
   import { configureDocuments } from './lib/editor/configure.svelte';
-  import { Editor } from './lib/editor/editor';
+  import Panes from './lib/editor/Panes.svelte';
   import FormHost from './lib/forms/FormHost.svelte';
   import MenuHost from './lib/menu/MenuHost.svelte';
-  import { editorMenu, mainMenu, tabMenu } from './lib/menu/model';
+  import { mainMenu, tabMenu } from './lib/menu/model';
   import { t } from './lib/i18n/i18n.svelte';
   import { isMac } from './lib/platform';
   import ResultsPanel from './lib/search/ResultsPanel.svelte';
@@ -61,22 +61,7 @@
     style.setProperty('--editor-font-size', size);
     const chosen = settings.values.fontFamily.trim();
     style.setProperty('--editor-font', chosen ? `${chosen}, ${STANDARD_FONT}` : STANDARD_FONT);
-    view.editor?.view.requestMeasure();
   });
-
-  function attachEditor(node: HTMLElement) {
-    // Untracked as a whole: otherwise every edit would re-run this attachment and rebuild the view.
-    const editor = untrack(() => new Editor(node, workspace.active));
-    view.editor = editor;
-    $effect(() => editor.show(workspace.active));
-    $effect(() => {
-      if (workspace.active && !modalOpen()) editor.focus();
-    });
-    return () => {
-      view.editor = null;
-      editor.destroy();
-    };
-  }
 </script>
 
 <svelte:window onkeydowncapture={onkeydown} />
@@ -90,17 +75,14 @@
     custom={!settings.values.systemTitleBar}
   />
   <TabBar {workspace} {menus} tabMenu={tabMenu(commands)} />
-  <main
-    oncontextmenu={(event) =>
-      menus.openAt({ x: event.clientX, y: event.clientY }, editorMenu(commands))}
-    {@attach attachEditor}
-    {@attach (node) => on(node, 'wheel', zoomWithWheel, { passive: false })}
-  ></main>
+  <div class="editors" {@attach (node) => on(node, 'wheel', zoomWithWheel, { passive: false })}>
+    <Panes {app} />
+  </div>
   {#if search.results}
     <ResultsPanel {search} results={search.results} />
   {/if}
   {#if search.open}
-    <SearchPanel {search} close={closeSearch} />
+    <SearchPanel {search} pickFolder={app.pickFolder} close={closeSearch} />
   {/if}
   <StatusBar {workspace} {menus} />
 </div>
@@ -137,7 +119,8 @@
     pointer-events: none;
   }
 
-  main {
+  .editors {
+    display: flex;
     flex: 1;
     min-height: 0;
   }

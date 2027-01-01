@@ -2,8 +2,16 @@ import type { Text } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { setHighlights } from '../editor/highlights';
 import type { Document } from '../workspace/document.svelte';
+import { fileSearch, type FileMatches, type FileSearch } from './files';
 import type { Workspace } from '../workspace/workspace.svelte';
-import { compile, expand, findMatches, type Match, type SearchOptions } from './engine';
+import {
+  compile,
+  expand,
+  findMatches,
+  unescapeExtended,
+  type Match,
+  type SearchOptions,
+} from './engine';
 
 export interface Query extends SearchOptions {
   replace: string;
@@ -22,7 +30,17 @@ export interface Results {
   query: string;
   total: number;
   complete: boolean;
-  groups: { document: Document; lines: ResultLine[] }[];
+  groups: ResultGroup[];
+}
+
+export interface ResultGroup {
+  /** Unique within the results. */
+  id: string;
+  title: string;
+  path: string | null;
+  /** Null for a file that was found on disk. */
+  document: Document | null;
+  lines: ResultLine[];
 }
 
 /** More lines than this would make the list slow and useless. */
@@ -43,6 +61,14 @@ export class Search {
     wholeWord: false,
   });
   results: Results | null = $state.raw(null);
+  /** Where and in which files `findInFiles` searches. */
+  folder = $state('');
+  mask = $state('');
+  allFiles = $state(false);
+  searching = $state(false);
+  /** Why the last search in files failed. */
+  failure: string | null = $state(null);
+  private fileSearchId = 0;
 
   private readonly pattern = $derived(compile(this.query));
   private readonly text: Text = $derived.by(() => this.workspace.active.state.doc);
@@ -62,7 +88,10 @@ export class Search {
     };
   });
 
-  constructor(workspace: Workspace) {
+  constructor(
+    workspace: Workspace,
+    public files: FileSearch = fileSearch,
+  ) {
     this.workspace = workspace;
   }
 
@@ -78,6 +107,8 @@ export class Search {
       const selected = state.sliceDoc(from, to);
       if (!selected.includes('\n')) this.set({ search: selected });
     }
+    const { path } = this.workspace.active;
+    if (!this.folder && path) this.folder = path.replace(/[\\/][^\\/]*$/, '') || '/';
     this.open = true;
     this.focusRequests++;
   }
@@ -153,15 +184,70 @@ export class Search {
         }
         last.matches.push([match.from - line.from, Math.min(match.to, line.to) - line.from]);
       }
-      if (lines.length > 0) results.groups.push({ document, lines: lines.map(shorten) });
+      if (lines.length > 0) {
+        const { id, title, path } = document;
+        results.groups.push({ id, title, path, document, lines: lines.map(shorten) });
+      }
     }
     this.results = results;
   }
 
+  /** Searches the files of `folder`. Results appear while the search is running. */
+  async findInFiles() {
+    const { search, mode, caseSensitive, wholeWord } = this.query;
+    if (!this.pattern.ok || !this.folder) return;
+    const id = ++this.fileSearchId;
+    this.failure = null;
+    this.searching = true;
+    this.results = { query: search, total: 0, complete: true, groups: [] };
+    const found = ({ path, count, lines }: FileMatches) => {
+      if (id !== this.fileSearchId || !this.results) return;
+      const group = { id: path, title: path, path, document: null, lines };
+      const index = this.results.groups.findIndex((other) => other.id > path);
+      this.results = {
+        ...this.results,
+        total: this.results.total + count,
+        groups: this.results.groups.toSpliced(index < 0 ? Infinity : index, 0, group),
+      };
+    };
+    try {
+      const request = {
+        folder: this.folder,
+        mask: this.mask,
+        search: mode === 'extended' ? unescapeExtended(search) : search,
+        regexp: mode === 'regexp',
+        caseSensitive,
+        wholeWord,
+        allFiles: this.allFiles,
+      };
+      const { complete } = await this.files.search(request, found);
+      if (id === this.fileSearchId && this.results) this.results = { ...this.results, complete };
+    } catch (error) {
+      if (id === this.fileSearchId) this.failure = String(error);
+    } finally {
+      if (id === this.fileSearchId) this.searching = false;
+    }
+  }
+
+  /** Stops a search in files and keeps what it found so far. */
+  cancel() {
+    if (!this.searching) return;
+    this.fileSearchId++;
+    this.searching = false;
+    if (this.results) this.results = { ...this.results, complete: false };
+    void this.files.cancel();
+  }
+
   /** Shows a result. If its line changed meanwhile, goes to where the line used to be. */
-  goTo(document: Document, line: ResultLine) {
-    if (!this.workspace.documents.includes(document)) return;
-    this.workspace.activate(document);
+  async goTo({ document: known, path }: ResultGroup, line: ResultLine) {
+    if (known) {
+      if (!this.workspace.documents.includes(known)) return;
+      this.workspace.activate(known);
+    } else if (path !== null) {
+      await this.workspace.open(path);
+      if (this.workspace.active.path !== path) return;
+    }
+    const document = this.workspace.active;
     const { state } = document;
     const [from, to] = line.matches[0]!;
     const start = line.from + from;

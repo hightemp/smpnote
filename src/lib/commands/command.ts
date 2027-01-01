@@ -26,6 +26,7 @@ const KEY_NAMES: Record<string, string> = {
   Minus: '-',
   Slash: '/',
   Comma: ',',
+  Backslash: '\\',
   ArrowUp: '↑',
   ArrowDown: '↓',
 };

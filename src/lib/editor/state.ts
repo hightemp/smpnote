@@ -30,6 +30,7 @@ import { t } from '../i18n/i18n.svelte';
 import { bookmarks } from './bookmarks';
 import { highlightLayers } from './highlights';
 import { invisibles } from './invisibles';
+import { minimap } from './minimap';
 import { editorTheme, syntaxTheme } from './theme';
 
 const HISTORY_FIELDS = { history: historyField };
@@ -43,6 +44,7 @@ const LONG_LINE = 100_000;
 const languageSlot = new Compartment();
 const optionsSlot = new Compartment();
 const readOnlySlot = new Compartment();
+const historySlot = new Compartment();
 
 export interface ViewOptions {
   wrap: boolean;
@@ -50,6 +52,7 @@ export interface ViewOptions {
   tabSize: number;
   /** For texts that have no indentation of their own. */
   indentWithTabs: boolean;
+  minimap: boolean;
 }
 
 /** Replaces the language; null means normal text. */
@@ -65,6 +68,7 @@ export const setReadOnly = (readOnly: boolean) =>
 
 export const setViewOptions = (options: ViewOptions) =>
   optionsSlot.reconfigure([
+    options.minimap ? minimap : [],
     options.wrap ? EditorView.lineWrapping : [],
     options.invisibles ? invisibles : [],
     EditorState.tabSize.of(options.tabSize),
@@ -95,7 +99,7 @@ function extensions(text: string, readOnly: boolean): Extension {
     lineNumbers(),
     highlightActiveLineGutter(),
     foldGutter(),
-    history(),
+    historySlot.of(history()),
     drawSelection(),
     highlightLayers,
     EditorState.allowMultipleSelections.of(true),
@@ -112,6 +116,16 @@ function extensions(text: string, readOnly: boolean): Extension {
     keymap.of([...foldKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
   ];
 }
+
+/**
+ * When a document is shown in several views, only one of them keeps the undo history. These effects
+ * remove it from a state and add it, with its content, to another.
+ */
+export const withoutHistory = () => historySlot.reconfigure([]);
+export const withHistoryOf = (state: EditorState) => {
+  const content = state.field(historyField);
+  return historySlot.reconfigure([history(), historyField.init(() => content)]);
+};
 
 /** Creates the state of a plain text document with its own undo history. */
 export function createState(text = '', readOnly = false): EditorState {

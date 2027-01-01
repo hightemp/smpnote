@@ -4,6 +4,9 @@ import { openFile, saveFile, type FileError } from '../files';
 import { t } from '../i18n/i18n.svelte';
 import type { WorkspaceServices } from './workspace.svelte';
 
+/** Lets the user pick a folder; null when cancelled. */
+export const pickFolder = (): Promise<string | null> => open({ directory: true });
+
 /** Connects the workspace to the backend, system file pickers and our own dialogs. */
 export function createServices(dialogs: Dialogs): WorkspaceServices {
   return {

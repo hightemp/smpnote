@@ -8,7 +8,16 @@
   import TextField from '../ui/TextField.svelte';
   import type { Search } from './search.svelte';
 
-  const { search, close }: { search: Search; close(): void } = $props();
+  interface Props {
+    search: Search;
+    pickFolder(): Promise<string | null>;
+    close(): void;
+  }
+  const { search, pickFolder, close }: Props = $props();
+
+  async function chooseFolder() {
+    search.folder = (await pickFolder()) ?? search.folder;
+  }
 
   let input = $state<HTMLInputElement>();
   /** Number of replacements just made; cleared by the next change of the query. */
@@ -27,6 +36,8 @@
   const message = $derived.by(() => {
     const { count, current, complete, error } = search.status;
     if (error) return error;
+    if (search.failure) return search.failure;
+    if (search.searching) return t('search.running');
     if (replaced !== null) return t('search.replaced', { count: replaced });
     if (!search.query.search) return '';
     if (!complete) return t('search.tooMany', { count });
@@ -94,12 +105,24 @@
       />
     </div>
   </div>
+  <div class="files">
+    <TextField label={t('search.folder')} bind:value={search.folder} />
+    <Button onclick={chooseFolder}>{t('search.chooseFolder')}</Button>
+    <TextField label={t('search.mask')} bind:value={search.mask} />
+    <Checkbox label={t('search.allFiles')} bind:checked={search.allFiles} />
+    {#if search.searching}
+      <Button onclick={() => search.cancel()}>{t('search.stop')}</Button>
+    {:else}
+      <Button onclick={() => void search.findInFiles()}>{t('search.findInFiles')}</Button>
+    {/if}
+  </div>
 </div>
 
 <style>
   [role='search'] {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 8px;
     border-top: 1px solid var(--border);
@@ -130,6 +153,22 @@
   }
 
   .row :global(button) {
+    padding-block: 0;
+    line-height: 24px;
+  }
+
+  .files {
+    display: flex;
+    flex: 1 0 100%;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .files :global(input[type='text']) {
+    flex: 1;
+  }
+
+  .files :global(button) {
     padding-block: 0;
     line-height: 24px;
   }

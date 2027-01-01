@@ -12,16 +12,15 @@ export function configureDocuments(workspace: Workspace, settings: Settings) {
   const wanted = new WeakMap<Document, LanguageDescription | null>();
 
   const options = $derived.by((): ViewOptions => {
-    const { wrap, invisibles, tabSize, indentWithTabs } = settings.values;
-    return { wrap, invisibles, tabSize, indentWithTabs };
+    const { wrap, invisibles, tabSize, indentWithTabs, minimap } = settings.values;
+    return { wrap, invisibles, tabSize, indentWithTabs, minimap };
   });
 
   $effect(() => {
     for (const document of workspace.documents) {
       if (appliedOptions.get(document) === options) continue;
       appliedOptions.set(document, options);
-      const effects = setViewOptions(options);
-      untrack(() => document.dispatch({ effects }));
+      untrack(() => document.configure(setViewOptions(options)));
     }
   });
 
@@ -39,7 +38,7 @@ export function configureDocuments(workspace: Workspace, settings: Settings) {
       const support = language && (await language.load());
       // Another language may have been chosen while this one was loading.
       if (wanted.get(document) !== language) return;
-      document.dispatch({ effects: setLanguage(support) });
+      document.configure(setLanguage(support));
       document.languageName = language?.name ?? null;
     } catch {
       // Without its parser the text is still fully usable.

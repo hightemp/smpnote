@@ -10,8 +10,9 @@ import { Search } from './search/search.svelte';
 import type { Settings } from './settings/settings.svelte';
 import type { WindowFrame } from './window/frame.svelte';
 import { Follower } from './workspace/follower';
-import { createServices } from './workspace/services';
+import { createServices, pickFolder } from './workspace/services';
 import type { Document } from './workspace/document.svelte';
+import { Split } from './workspace/split.svelte';
 import { Workspace } from './workspace/workspace.svelte';
 
 interface Environment {
@@ -32,6 +33,7 @@ export function createApp({ settings, frame, clipboard, documents, activeId }: E
   const forms = new Forms();
   const follower = new Follower(workspace, readTail);
   workspace.onFileUsed = (path) => settings.addRecent(path);
+  const split = new Split(workspace);
   const menus = new Menus(() => view.editor?.focus());
   const commands = createCommands({
     workspace,
@@ -40,12 +42,26 @@ export function createApp({ settings, frame, clipboard, documents, activeId }: E
     search,
     forms,
     follower,
+    split,
     tell: (message) => void dialogs.tell(message),
     editor: (): EditorView | null => view.editor?.view ?? null,
     exit: () => frame.close(),
     reportClipboard: () => void dialogs.tell(t('error.clipboard')),
   });
-  return { settings, frame, dialogs, workspace, view, menus, search, forms, follower, commands };
+  return {
+    settings,
+    frame,
+    dialogs,
+    workspace,
+    view,
+    menus,
+    search,
+    forms,
+    follower,
+    split,
+    pickFolder,
+    commands,
+  };
 }
 
 export type App = ReturnType<typeof createApp>;

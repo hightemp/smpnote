@@ -235,5 +235,18 @@
   "missing.question": "Файла «{title}» больше нет. Оставить его текст в редакторе?",
   "missing.keep": "Оставить",
   "missing.close": "Закрыть вкладку",
-  "error.following": "За файлом ведётся слежение. Остановите его, чтобы изменить и сохранить файл."
+  "error.following": "За файлом ведётся слежение. Остановите его, чтобы изменить и сохранить файл.",
+  "view.minimap": "Карта документа",
+  "view.splitRight": "Разделить вправо",
+  "view.splitDown": "Разделить вниз",
+  "view.otherPane": "Перейти в другую область",
+  "view.closeSplit": "Закрыть другую область",
+  "search.openFindInFiles": "Найти в файлах…",
+  "search.findInFiles": "Найти в файлах",
+  "search.folder": "Папка",
+  "search.chooseFolder": "Выбрать…",
+  "search.mask": "Файлы, например *.ts, !*.test.ts",
+  "search.allFiles": "Скрытые и игнорируемые файлы",
+  "search.running": "Идёт поиск…",
+  "search.stop": "Остановить"
 }

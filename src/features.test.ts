@@ -167,3 +167,53 @@ it('offers recent files in the menu', async () => {
   await fireEvent.click(await screen.findByRole('menuitem', { name: 'Recent files' }));
   expect(await screen.findByRole('menuitem', { name: '/dir/old.txt' })).toBeInTheDocument();
 });
+
+describe('two panes', () => {
+  const editors = () => screen.getAllByRole('textbox', { name: 'Editor' });
+
+  it('show documents side by side and follow the focus', async () => {
+    write('first');
+    app.commands['view.splitRight'].run();
+    await tick();
+    expect(editors()).toHaveLength(2);
+    expect(editors()[1]).toHaveFocus();
+    app.workspace.create();
+    await tick();
+    expect(editors().map((editor) => editor.textContent)).toEqual(['first', '']);
+    editors()[0]!.focus();
+    await tick();
+    expect(app.workspace.active.title).toBe('new 1');
+    write('changed');
+    await tick();
+    expect(editors()[0]).toHaveTextContent('changed');
+  });
+
+  it('can be switched and closed from the keyboard', async () => {
+    app.commands['view.splitDown'].run();
+    await tick();
+    await press('F8', 'F8');
+    expect(editors()[0]).toHaveFocus();
+    app.commands['view.closeSplit'].run();
+    await tick();
+    expect(editors()).toHaveLength(1);
+    expect(editor()).toHaveFocus();
+  });
+});
+
+it('searches files from the panel', async () => {
+  const search = vi.fn(async () => ({ files: 0, complete: true }));
+  app.search.files = { search, cancel: async () => {} };
+  await press('f', 'KeyF', { ...ctrl, shiftKey: true });
+  await fireEvent.input(screen.getByRole('textbox', { name: 'Find' }), { target: { value: 'x' } });
+  await fireEvent.input(screen.getByRole('textbox', { name: 'Folder' }), {
+    target: { value: '/p' },
+  });
+  await fireEvent.input(screen.getByRole('textbox', { name: /Files/ }), {
+    target: { value: '*.md' },
+  });
+  await fireEvent.click(screen.getByRole('button', { name: 'Find in files' }));
+  expect(search).toHaveBeenCalledWith(
+    expect.objectContaining({ folder: '/p', mask: '*.md', search: 'x' }),
+    expect.any(Function),
+  );
+});

@@ -35,10 +35,10 @@
     </button>
   </header>
   <div class="list">
-    {#each results.groups as { document, lines } (document.id)}
-      <h3>{document.path ?? document.title}</h3>
-      {#each lines as line (line.from)}
-        <button type="button" class="line" onclick={() => search.goTo(document, line)}>
+    {#each results.groups as group (group.id)}
+      <h3>{group.path ?? group.title}</h3>
+      {#each group.lines as line (line.from)}
+        <button type="button" class="line" onclick={() => search.goTo(group, line)}>
           <span class="number">
             {line.number}
           </span>{#each pieces(line) as piece, i (i)}{#if piece.match}<mark>

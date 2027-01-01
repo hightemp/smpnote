@@ -48,6 +48,22 @@ test('languages are highlighted', async () => {
   );
 });
 
+test('the document map shows the colors of the text and of the theme', async () => {
+  await choose('View', 'Document map');
+  const colors = () =>
+    app.execute(`
+      const canvas = document.querySelector('.minimap');
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      const found = new Set();
+      for (let i = 0; i < data.length; i += 4) found.add([...data.slice(i, i + 3)].join());
+      return [...found];
+    `);
+  await eventually(async () => assert.ok((await colors()).includes('201,160,255')));
+  await choose('View', 'Theme', 'Light');
+  await eventually(async () => assert.ok((await colors()).includes('130,80,223')));
+  await choose('View', 'Document map');
+});
+
 test('showing line breaks keeps the height of empty lines', async () => {
   const editor = await app.find('[role="textbox"]');
   await editor.type('\uE007\uE007');

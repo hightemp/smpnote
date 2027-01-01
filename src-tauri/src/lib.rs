@@ -1,5 +1,6 @@
 pub mod files;
 pub mod requests;
+pub mod search;
 pub mod session;
 pub mod settings;
 pub mod window;
@@ -22,6 +23,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(Requests::default())
+        .manage(search::Searches::default())
         .setup(|app| {
             let directory = data_directory(app.handle())?;
             let settings = SettingsFile::new(&directory);
@@ -45,6 +47,8 @@ pub fn run() {
             files::commands::check_files,
             files::commands::read_tail,
             requests::take_requested_files,
+            search::cancel_search,
+            search::search_files,
             session::commands::load_session,
             session::commands::write_session_tab,
             session::commands::commit_session,

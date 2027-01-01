@@ -225,5 +225,18 @@
   "missing.question": "The file “{title}” no longer exists. Keep its text in the editor?",
   "missing.keep": "Keep",
   "missing.close": "Close tab",
-  "error.following": "The file is being followed. Stop following it to edit and save."
+  "error.following": "The file is being followed. Stop following it to edit and save.",
+  "view.minimap": "Document map",
+  "view.splitRight": "Split right",
+  "view.splitDown": "Split down",
+  "view.otherPane": "Go to the other pane",
+  "view.closeSplit": "Close the other pane",
+  "search.openFindInFiles": "Find in files…",
+  "search.findInFiles": "Find in files",
+  "search.folder": "Folder",
+  "search.chooseFolder": "Choose…",
+  "search.mask": "Files, for example *.ts, !*.test.ts",
+  "search.allFiles": "Hidden and ignored files",
+  "search.running": "Searching…",
+  "search.stop": "Stop"
 }

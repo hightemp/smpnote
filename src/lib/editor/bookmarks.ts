@@ -8,7 +8,7 @@ import {
 } from '@codemirror/state';
 import { EditorView, gutter, GutterMarker } from '@codemirror/view';
 
-const setBookmarks = StateEffect.define<readonly number[]>();
+export const setBookmarks = StateEffect.define<readonly number[]>();
 
 const marker = new (class extends GutterMarker {
   override elementClass = 'bookmark';

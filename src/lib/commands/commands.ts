@@ -27,6 +27,7 @@ import { FONT_SIZE, type Settings } from '../settings/settings.svelte';
 import { summarize } from '../summary';
 import { themeChoices } from '../theme/theme';
 import type { Follower } from '../workspace/follower';
+import type { Split } from '../workspace/split.svelte';
 import type { Workspace } from '../workspace/workspace.svelte';
 import type { Command } from './command';
 import { applyCustomShortcuts } from './keys';
@@ -37,6 +38,7 @@ export interface CommandContext {
   search: Search;
   forms: Forms;
   follower: Follower;
+  split: Split;
   /** Shows a message. */
   tell(message: string): void;
   editor(): EditorView | null;
@@ -48,7 +50,7 @@ export interface CommandContext {
 
 /** The single list of everything the program can do. */
 export function createCommands(context: CommandContext) {
-  const { workspace, settings, search, forms, follower } = context;
+  const { workspace, settings, search, forms, follower, split } = context;
   const command = (key: MessageKey, rest: Omit<Command, 'label'>): Command => ({
     label: () => t(key),
     ...rest,
@@ -265,8 +267,12 @@ export function createCommands(context: CommandContext) {
       shortcut: 'Shift+F3',
       run: withQuery(() => search.previous()),
     }),
-    'search.findInAll': command('search.findInAll', {
+    'search.openFindInFiles': command('search.openFindInFiles', {
       shortcut: 'Mod+Shift+F',
+      run: openSearch,
+    }),
+    'search.findInAll': command('search.findInAll', {
+      shortcut: 'Mod+Alt+F',
       run: withQuery(() => search.findInAll()),
     }),
     'search.goToLine': command('search.goToLine', {
@@ -336,6 +342,27 @@ export function createCommands(context: CommandContext) {
       shortcut: 'Mod+0',
       aliases: ['Mod+Numpad0'],
       run: () => zoom(FONT_SIZE.standard),
+    }),
+    'view.minimap': command('view.minimap', {
+      checked: () => settings.values.minimap,
+      run: () => settings.set('minimap', !settings.values.minimap),
+    }),
+    'view.splitRight': command('view.splitRight', {
+      shortcut: 'Mod+Backslash',
+      run: () => split.open('row'),
+    }),
+    'view.splitDown': command('view.splitDown', {
+      shortcut: 'Mod+Shift+Backslash',
+      run: () => split.open('column'),
+    }),
+    'view.otherPane': command('view.otherPane', {
+      shortcut: 'F8',
+      enabled: () => split.direction !== null,
+      run: () => split.focus(split.focused === 0 ? 1 : 0),
+    }),
+    'view.closeSplit': command('view.closeSplit', {
+      enabled: () => split.direction !== null,
+      run: () => split.close(),
     }),
     'view.follow': command('view.follow', {
       enabled: () => workspace.active.path !== null,

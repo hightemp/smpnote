@@ -19,6 +19,9 @@ export const themeChoices = [
   'classic',
 ] as const satisfies ThemeChoice[];
 
+/** Dispatched on `window` after the colors changed, for things that are not styled with CSS. */
+export const THEME_CHANGED = 'themechanged';
+
 /** Publishes the colors as CSS variables: `textMuted` becomes `--text-muted`. */
 export function applyTheme(theme: Theme) {
   const { style } = document.documentElement;
@@ -29,6 +32,7 @@ export function applyTheme(theme: Theme) {
   for (const [name, color] of Object.entries(theme.syntax)) {
     style.setProperty(`--syntax-${name}`, color);
   }
+  window.dispatchEvent(new Event(THEME_CHANGED));
 }
 
 /** Applies the chosen theme, tracking the system for `system`. Returns a function that stops. */

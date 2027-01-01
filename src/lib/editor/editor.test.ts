@@ -37,11 +37,10 @@ describe('Editor', () => {
     expect(b.state.doc.toString()).toBe('?bbb');
   });
 
-  it('picks up changes made to the document elsewhere', () => {
+  it('shows changes made through the document', () => {
     const document = untitled('a');
     editor = new Editor(window.document.body, document);
-    document.state = document.state.update({ changes: { from: 1, insert: 'b' } }).state;
-    editor.show(document);
+    document.dispatch({ changes: { from: 1, insert: 'b' } });
     expect(editor.view.state.doc.toString()).toBe('ab');
   });
 });

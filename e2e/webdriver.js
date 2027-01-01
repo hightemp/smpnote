@@ -90,6 +90,7 @@ export async function launch({ dataDirectory = temporaryDirectory(), settings = 
         return {
           text: () => call('GET', `${session}/element/${id}/text`),
           attribute: (name) => call('GET', `${session}/element/${id}/attribute/${name}`),
+          property: (name) => call('GET', `${session}/element/${id}/property/${name}`),
           click: () => call('POST', `${session}/element/${id}/click`, {}),
           type: (text) => call('POST', `${session}/element/${id}/value`, { text }),
         };
@@ -120,6 +121,7 @@ export async function launch({ dataDirectory = temporaryDirectory(), settings = 
         };
         await call('POST', `${session}/actions`, { actions: [mouse] });
       },
+      execute: (script) => call('POST', `${session}/execute/sync`, { script, args: [] }),
       css: async (selector, property) => {
         const using = selector.startsWith('/') ? 'xpath' : 'css selector';
         const body = { using, value: selector };

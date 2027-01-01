@@ -8,6 +8,7 @@ export interface SettingValues {
   systemTitleBar: boolean;
   wrap: boolean;
   invisibles: boolean;
+  minimap: boolean;
   /** Font size of the editor in pixels. */
   fontSize: number;
   /** Font of the editor; empty for the standard one. */
@@ -45,6 +46,7 @@ export class Settings {
       systemTitleBar: raw.systemTitleBar === true,
       wrap: raw.wrap === true,
       invisibles: raw.invisibles === true,
+      minimap: raw.minimap === true,
       fontSize:
         typeof raw.fontSize === 'number' &&
         raw.fontSize >= FONT_SIZE.min &&

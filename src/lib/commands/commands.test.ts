@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { clipboardText, insertClipboard } from '../editor/clipboard';
 import { Workspace, type WorkspaceServices } from '../workspace/workspace.svelte';
 import { Follower } from '../workspace/follower';
+import { Split } from '../workspace/split.svelte';
 import { Forms } from '../forms/forms.svelte';
 import { Search } from '../search/search.svelte';
 import { Settings } from '../settings/settings.svelte';
@@ -18,6 +19,7 @@ function setup() {
     search: new Search(workspace),
     forms: new Forms(),
     follower: new Follower(workspace, vi.fn()),
+    split: new Split(workspace),
     tell: vi.fn(),
     editor: () => null,
     exit: vi.fn(),

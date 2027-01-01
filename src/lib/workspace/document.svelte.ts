@@ -1,7 +1,21 @@
-import { Text, Transaction, type EditorState, type TransactionSpec } from '@codemirror/state';
+import {
+  Text,
+  Transaction,
+  type EditorState,
+  type StateEffect,
+  type TransactionSpec,
+} from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import * as bookmarks from '../editor/bookmarks';
-import { createState, isLarge, restoreState, setReadOnly } from '../editor/state';
+import {
+  createState,
+  isLarge,
+  restoreState,
+  setReadOnly,
+  withHistoryOf,
+  withoutHistory,
+} from '../editor/state';
+import { concernsDocument, repeat, synced } from '../editor/sync';
 import { t } from '../i18n/i18n.svelte';
 import type { FileFormat, Fingerprint, OpenedFile } from '../files';
 
@@ -63,8 +77,11 @@ export class Document {
   languageName: string | null = $state(null);
   /** Too big for features that read the whole text on every change. */
   large = $state(false);
-  /** The view that displays this document at the moment; maintained by the view. */
-  view: { dispatch(spec: TransactionSpec): void } | null = null;
+  /**
+   * Views that display this document. The first one is in use: its state is the state of the
+   * document, including the undo history. The others repeat its changes.
+   */
+  private views: EditorView[] = [];
   /** Offset of the first visible line, kept up to date by the view. */
   top = 0;
   /** Content of the file; null when unknown. */
@@ -127,8 +144,60 @@ export class Document {
 
   /** Changes the document, whether it is displayed or not. */
   dispatch(spec: TransactionSpec) {
-    if (this.view) this.view.dispatch(spec);
+    const [view] = this.views;
+    if (view) view.dispatch(spec);
     else this.state = this.state.update(spec).state;
+  }
+
+  /** Applies effects that configure the editor, in every view. */
+  configure(effects: StateEffect<unknown>) {
+    if (this.views.length === 0) this.state = this.state.update({ effects }).state;
+    for (const view of this.views) view.dispatch({ effects });
+  }
+
+  /** The state with which an additional view has to start. */
+  stateForView(): EditorState {
+    if (this.views.length === 0) return this.state;
+    return this.state.update({ effects: withoutHistory() }).state;
+  }
+
+  addView(view: EditorView) {
+    this.views.push(view);
+  }
+
+  removeView(view: EditorView) {
+    const other = this.views.find((candidate) => candidate !== view);
+    if (this.views[0] === view && other) this.claim(other);
+    this.views = this.views.filter((candidate) => candidate !== view);
+  }
+
+  /** Makes a view the one in use and hands it the undo history. */
+  claim(view: EditorView) {
+    const [current] = this.views;
+    if (!current || current === view) return;
+    const history = withHistoryOf(current.state);
+    current.dispatch({ effects: withoutHistory() });
+    this.views = [view, ...this.views.filter((candidate) => candidate !== view)];
+    view.dispatch({ effects: history });
+  }
+
+  /** Called by views for everything that happens in them. */
+  handle(transactions: readonly Transaction[], view: EditorView) {
+    if (view !== this.views[0] && this.views.includes(view)) {
+      const own = transactions.filter((tr) => concernsDocument(tr) && !tr.annotation(synced));
+      if (own.length > 0) {
+        // Goes through the view in use, which then repeats it here.
+        for (const { changes, effects } of own) this.dispatch({ changes, effects });
+        return;
+      }
+      view.update(transactions);
+      return;
+    }
+    view.update(transactions);
+    this.state = view.state;
+    for (const transaction of transactions.filter(concernsDocument)) {
+      for (const other of this.views.slice(1)) other.dispatch(repeat(transaction));
+    }
   }
 
   get title(): string {
@@ -178,7 +247,7 @@ export class Document {
   /** Switches following on or off, which also decides whether the text can be edited. */
   setFollowing(following: boolean) {
     this.following = following;
-    this.dispatch({ effects: setReadOnly(following || this.readOnly) });
+    this.configure(setReadOnly(following || this.readOnly));
   }
 
   /** Takes over the file as it is now. The old text can be brought back with undo. */
@@ -188,9 +257,9 @@ export class Document {
     this.dispatch({
       changes: { from: 0, to: state.doc.length, insert: text },
       selection: { anchor: Math.min(state.selection.main.head, text.length) },
-      effects: setReadOnly(file.readOnly),
       userEvent: 'input.reload',
     });
+    this.configure(setReadOnly(file.readOnly));
     this.saved = this.state.doc;
     this.format = this.savedFormat = file.format;
     this.fingerprint = file.fingerprint;

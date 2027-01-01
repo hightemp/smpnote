@@ -112,7 +112,7 @@ describe('finding in all open documents', () => {
         [8, 11],
       ],
     });
-    search.goTo(second, results.groups[1]!.lines[0]!);
+    void search.goTo(results.groups[1]!, results.groups[1]!.lines[0]!);
     expect(workspace.active).toBe(second);
     expect(selected()).toEqual([4, 7]);
   });
@@ -120,9 +120,9 @@ describe('finding in all open documents', () => {
   it('copes with results that became outdated', () => {
     search.set({ search: 'one' });
     search.findInAll();
-    const line = search.results!.groups[1]!.lines[0]!;
+    const group = search.results!.groups[1]!;
     second.dispatch({ changes: { from: 0, to: 7 } });
-    search.goTo(second, line);
+    void search.goTo(group, group.lines[0]!);
     expect(selected(second)).toEqual([0, 0]);
   });
 });
