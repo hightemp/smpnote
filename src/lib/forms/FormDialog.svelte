@@ -8,9 +8,11 @@
     action: string;
     onsubmit(): void;
     close(): void;
+    /** Changes apply at once, so there is nothing to cancel. */
+    single?: boolean;
     children: Snippet;
   }
-  const { title, action, onsubmit, close, children }: Props = $props();
+  const { title, action, onsubmit, close, single = false, children }: Props = $props();
 
   function open(node: HTMLDialogElement) {
     node.showModal();
@@ -36,7 +38,7 @@
     {@render children()}
     <div class="buttons">
       <Button primary submit>{action}</Button>
-      <Button onclick={close}>{t('dialog.cancel')}</Button>
+      {#if !single}<Button onclick={close}>{t('dialog.cancel')}</Button>{/if}
     </div>
   </form>
 </dialog>

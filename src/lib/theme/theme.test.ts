@@ -58,6 +58,18 @@ describe.each(list)('syntax colors of theme %s', (_, theme: Theme) => {
   });
 });
 
+it('offers a theme with very high contrast', () => {
+  const { colors, syntax } = themes.contrast;
+  for (const color of [
+    colors.text,
+    colors.editorText,
+    colors.lineNumber,
+    ...Object.values(syntax),
+  ]) {
+    expect(contrast(color, colors.editor), color).toBeGreaterThanOrEqual(7);
+  }
+});
+
 it('turns colors into CSS variables', () => {
   applyTheme(themes.dark);
   const { style } = document.documentElement;

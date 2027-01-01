@@ -56,9 +56,10 @@ export const application = resolve(
 export const temporaryDirectory = () => mkdtempSync(join(tmpdir(), 'smpnote-e2e-'));
 
 /** Starts the built application through tauri-driver. */
-export async function launch({ dataDirectory = temporaryDirectory() } = {}) {
+export async function launch({ dataDirectory = temporaryDirectory(), settings = {} } = {}) {
   // Tests look for English labels whatever the language of the system is.
-  writeFileSync(join(dataDirectory, 'settings.json'), '{"language":"en","theme":"light"}');
+  const stored = { language: 'en', theme: 'light', ...settings };
+  writeFileSync(join(dataDirectory, 'settings.json'), JSON.stringify(stored));
   const capabilities = {
     capabilities: { alwaysMatch: { 'tauri:options': { application } } },
   };
@@ -88,6 +89,7 @@ export async function launch({ dataDirectory = temporaryDirectory() } = {}) {
         const id = (await call('POST', `${session}/element`, body))[ELEMENT];
         return {
           text: () => call('GET', `${session}/element/${id}/text`),
+          attribute: (name) => call('GET', `${session}/element/${id}/attribute/${name}`),
           click: () => call('POST', `${session}/element/${id}/click`, {}),
           type: (text) => call('POST', `${session}/element/${id}/value`, { text }),
         };
@@ -149,4 +151,13 @@ export async function launch({ dataDirectory = temporaryDirectory() } = {}) {
     killTree(driver);
     throw error;
   }
+}
+
+/** Opens a file like a file manager does; the second process must exit by itself. */
+export async function openFromOutside(path, dataDirectory) {
+  const second = spawn(application, [path], {
+    env: { ...process.env, SMPNOTE_DATA_DIR: dataDirectory },
+    stdio: 'ignore',
+  });
+  await new Promise((resolve, reject) => second.once('exit', resolve).once('error', reject));
 }

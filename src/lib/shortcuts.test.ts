@@ -28,3 +28,10 @@ it('ignores AltGr, which types characters', () => {
   Object.defineProperty(event, 'getModifierState', { value: (key: string) => key === 'AltGraph' });
   expect(shortcut(event)).toBeNull();
 });
+
+it.each([
+  ['a modifier alone', { key: 'Control', code: 'ControlLeft', ctrlKey: true }],
+  ['an unknown key', { key: 'Unidentified', code: 'Unidentified', ctrlKey: true }],
+  ['a key without a code', { key: 'ы', code: '', ctrlKey: true }],
+  ['input of an input method', { key: 'Process', code: 'KeyA', ctrlKey: true }],
+])('ignores %s', (_, init) => expect(press(init)).toBeNull());

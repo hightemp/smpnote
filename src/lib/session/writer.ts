@@ -13,7 +13,8 @@ interface Stored {
 
 /** Stores the workspace, sending only what changed since the last successful save. */
 export class SessionWriter {
-  private readonly stored = new WeakMap<Document, Stored>();
+  /** What the last manifest refers to. Content of other tabs is deleted by the backend. */
+  private stored = new Map<Document, Stored>();
   private lastManifest = '';
 
   constructor(
@@ -43,6 +44,11 @@ export class SessionWriter {
       },
     }));
 
+    const open = new Set(snapshots.map(({ document }) => document));
+    for (const document of this.stored.keys()) {
+      if (!open.has(document)) this.stored.delete(document);
+    }
+
     const tabs: SessionTab[] = [];
     for (const { document, state, dirty, tab } of snapshots) {
       let stored = this.stored.get(document);
@@ -64,6 +70,18 @@ export class SessionWriter {
     const serialized = JSON.stringify(manifest);
     if (serialized === this.lastManifest) return;
     await this.backend.commit(manifest);
+    this.lastManifest = serialized;
+  }
+
+  /** Deletes everything that was stored. */
+  async clear(): Promise<void> {
+    const empty: SessionManifest = { version: 1, active: null, tabs: [] };
+    const serialized = JSON.stringify(empty);
+    if (serialized === this.lastManifest) return;
+    this.stored.clear();
+    // The backend keeps what the previous manifest refers to, so that one has to go as well.
+    await this.backend.commit(empty);
+    await this.backend.commit(empty);
     this.lastManifest = serialized;
   }
 }

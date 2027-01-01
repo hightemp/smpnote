@@ -47,6 +47,9 @@ const readOnlySlot = new Compartment();
 export interface ViewOptions {
   wrap: boolean;
   invisibles: boolean;
+  tabSize: number;
+  /** For texts that have no indentation of their own. */
+  indentWithTabs: boolean;
 }
 
 /** Replaces the language; null means normal text. */
@@ -64,6 +67,8 @@ export const setViewOptions = (options: ViewOptions) =>
   optionsSlot.reconfigure([
     options.wrap ? EditorView.lineWrapping : [],
     options.invisibles ? invisibles : [],
+    EditorState.tabSize.of(options.tabSize),
+    indentUnit.of(options.indentWithTabs ? '\t' : ' '.repeat(options.tabSize)),
   ]);
 
 /** True when a text is too big for features that read all of it on every change. */
@@ -77,13 +82,14 @@ export function isLarge(text: string): boolean {
   return false;
 }
 
-/** Guesses the indentation from the beginning of a text; four spaces when it has none. */
-export function detectIndent(text: string): string {
+/** Guesses the indentation from the beginning of a text; null when it has none. */
+export function detectIndent(text: string): string | null {
   const match = /^(\t| {2,8})(?=\S)/m.exec(text.slice(0, 50_000));
-  return match?.[1] ?? '    ';
+  return match?.[1] ?? null;
 }
 
 function extensions(text: string, readOnly: boolean): Extension {
+  const indent = detectIndent(text);
   return [
     bookmarks,
     lineNumbers(),
@@ -97,8 +103,8 @@ function extensions(text: string, readOnly: boolean): Extension {
     crosshairCursor(),
     isLarge(text) ? [] : bracketMatching(),
     readOnlySlot.of(EditorState.readOnly.of(readOnly)),
-    EditorState.tabSize.of(4),
-    indentUnit.of(detectIndent(text)),
+    // Comes before the options, so the text has the final say.
+    indent === null ? [] : indentUnit.of(indent),
     EditorView.contentAttributes.of(() => ({ 'aria-label': t('app.editor') })),
     editorTheme,
     optionsSlot.of([]),

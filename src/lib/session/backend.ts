@@ -22,7 +22,7 @@ export interface SessionTab {
 
 export interface SessionManifest {
   version: 1;
-  active: string;
+  active: string | null;
   tabs: SessionTab[];
 }
 

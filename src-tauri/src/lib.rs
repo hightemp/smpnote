@@ -42,7 +42,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             files::commands::open_file,
             files::commands::save_file,
-            files::commands::check_file,
+            files::commands::check_files,
+            files::commands::read_tail,
             requests::take_requested_files,
             session::commands::load_session,
             session::commands::write_session_tab,
@@ -54,17 +55,28 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("failed to start smpnote")
-        .run(|app, event| {
+        .run(|app, event| match event {
             // Cmd+Q on macOS quits without closing the window. Close it instead, which lets the
             // frontend save the session first and then ends the program.
-            if let RunEvent::ExitRequested {
+            RunEvent::ExitRequested {
                 code: None, api, ..
-            } = event
-                && let Some(window) = app.get_webview_window("main")
-            {
-                api.prevent_exit();
-                let _ = window.close();
+            } => {
+                if let Some(window) = app.get_webview_window("main") {
+                    api.prevent_exit();
+                    let _ = window.close();
+                }
             }
+            // macOS passes files to open as events instead of arguments.
+            #[cfg(target_os = "macos")]
+            RunEvent::Opened { urls } => {
+                let paths = urls.iter().filter_map(|url| url.to_file_path().ok());
+                request_files(
+                    app,
+                    paths.map(|p| p.to_string_lossy().into_owned()).collect(),
+                );
+                focus_window(app);
+            }
+            _ => {}
         });
 }
 

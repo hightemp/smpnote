@@ -3,6 +3,7 @@
 use super::{
     atomic,
     fingerprint::{self, DiskState, Fingerprint},
+    tail,
     text::{self, Eol, Format, Unmappable},
 };
 use encoding_rs::Encoding;
@@ -113,9 +114,45 @@ pub fn save_file(
     Fingerprint::of(&path, &bytes).map_err(|e| describe(e, &path))
 }
 
-/// Tells whether the file still matches the fingerprint.
+#[derive(Debug, Clone, Deserialize)]
+pub struct WatchedFile {
+    pub path: PathBuf,
+    pub fingerprint: Fingerprint,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FileCheck {
+    pub state: DiskState,
+    /// Differs from the known one after the file changed or was merely touched.
+    pub fingerprint: Option<Fingerprint>,
+}
+
+/// Looks for changes made by other programs.
 #[tauri::command(async)]
-pub fn check_file(path: PathBuf, fingerprint: Fingerprint) -> Result<DiskState, FileError> {
+pub fn check_files(files: Vec<WatchedFile>) -> Vec<FileCheck> {
+    let check = |WatchedFile { path, fingerprint }| match fingerprint.refresh(&path) {
+        Ok((state, fingerprint)) => FileCheck { state, fingerprint },
+        // A file that cannot be read right now, for example a locked one, is not a change.
+        Err(_) => FileCheck {
+            state: DiskState::Unchanged,
+            fingerprint: Some(fingerprint),
+        },
+    };
+    files.into_iter().map(check).collect()
+}
+
+/// Reads what was appended to a file since `position`.
+#[tauri::command(async)]
+pub fn read_tail(
+    path: PathBuf,
+    encoding: String,
+    position: Option<tail::Position>,
+) -> Result<tail::Appended, FileError> {
+    tail::read(&path, find_encoding(&encoding)?, position).map_err(|e| describe(e, &path))
+}
+
+/// Tells whether the file still matches the fingerprint.
+fn check_file(path: PathBuf, fingerprint: Fingerprint) -> Result<DiskState, FileError> {
     fingerprint.compare(&path).map_err(|e| describe(e, &path))
 }
 
@@ -226,6 +263,47 @@ mod tests {
             }
         );
         assert_eq!(fs::read(&path).unwrap(), b"old");
+    }
+
+    #[test]
+    fn checks_several_files_and_refreshes_touched_ones() {
+        let dir = tempdir().unwrap();
+        let [same, touched, changed, gone] =
+            ["same", "touched", "changed", "gone"].map(|name| dir.path().join(name));
+        let watched: Vec<WatchedFile> = [&same, &touched, &changed, &gone]
+            .map(|path| {
+                fs::write(path, "text").unwrap();
+                let fingerprint = open_file(path.clone(), None, None).unwrap().fingerprint;
+                WatchedFile {
+                    path: path.clone(),
+                    fingerprint,
+                }
+            })
+            .into();
+        let later = std::time::SystemTime::now() + std::time::Duration::from_secs(9);
+        fs::File::options()
+            .write(true)
+            .open(&touched)
+            .unwrap()
+            .set_modified(later)
+            .unwrap();
+        fs::write(&changed, "other text").unwrap();
+        fs::remove_file(&gone).unwrap();
+
+        let checks = check_files(watched.clone());
+        let states: Vec<_> = checks.iter().map(|check| check.state).collect();
+        use DiskState::*;
+        assert_eq!(states, [Unchanged, Unchanged, Changed, Missing]);
+        assert_eq!(
+            checks[0].fingerprint.as_ref(),
+            Some(&watched[0].fingerprint)
+        );
+        assert_ne!(
+            checks[1].fingerprint.as_ref(),
+            Some(&watched[1].fingerprint)
+        );
+        let current = open_file(changed, None, None).unwrap().fingerprint;
+        assert_eq!(checks[2].fingerprint, Some(current));
     }
 
     #[test]

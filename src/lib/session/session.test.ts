@@ -110,6 +110,32 @@ describe('SessionWriter', () => {
     expect(manifest().tabs[0]!.backup).toBe(12);
   });
 
+  it('forgets everything when sessions are switched off', async () => {
+    type(workspace.active, 'draft');
+    await writer.save();
+    await writer.clear();
+    await writer.clear();
+    const empty = { version: 1, active: null, tabs: [] };
+    // The backend keeps the previous manifest, so one commit would leave the texts on disk.
+    expect(commit.mock.calls.slice(1)).toEqual([[empty], [empty]]);
+    await writer.save();
+    expect(writeTab).toHaveBeenCalledTimes(2);
+  });
+
+  it('writes the text of a reopened tab again, since its copy is gone', async () => {
+    const document = workspace.active;
+    type(document, 'draft');
+    await writer.save();
+    workspace.documents = [workspace.create()];
+    await writer.save();
+    workspace.documents = [document];
+    await writer.save();
+    expect(writeTab.mock.calls.map((call) => [call[1], call[2]])).toEqual([
+      [11, 'draft'],
+      [12, 'draft'],
+    ]);
+  });
+
   it('stores a consistent snapshot when typing continues', async () => {
     const document = workspace.active;
     type(document, 'a');

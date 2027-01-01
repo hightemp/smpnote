@@ -131,3 +131,39 @@ it('chooses a language from the status bar', async () => {
   await fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Python' }));
   expect(await screen.findByRole('button', { name: /Language: Python/ })).toBeInTheDocument();
 });
+
+describe('settings', () => {
+  beforeEach(async () => {
+    app.commands['app.settings'].run();
+    await screen.findByRole('dialog', { name: 'Settings' });
+  });
+
+  it('apply at once', async () => {
+    await fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
+    expect(app.settings.values.theme).toBe('dark');
+    await fireEvent.click(screen.getByRole('checkbox', { name: 'Wrap lines' }));
+    expect(app.settings.values.wrap).toBe(true);
+    await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('change shortcuts by pressing them', async () => {
+    await fireEvent.click(screen.getByRole('radio', { name: 'Shortcuts' }));
+    const change = () => screen.getByRole('button', { name: /^New: / });
+    await fireEvent.click(change());
+    await fireEvent.keyDown(change(), { key: 'o', code: 'KeyO', ctrlKey: true });
+    expect(screen.getByRole('status')).toHaveTextContent('Open');
+    expect(app.commands['file.new'].shortcut).toBe('Mod+N');
+    await fireEvent.keyDown(change(), { key: 'm', code: 'KeyM', ctrlKey: true });
+    expect(app.commands['file.new'].shortcut).toBe('Mod+M');
+    await fireEvent.click(screen.getByRole('button', { name: 'Reset all shortcuts' }));
+    expect(app.commands['file.new'].shortcut).toBe('Mod+N');
+  });
+});
+
+it('offers recent files in the menu', async () => {
+  app.settings.addRecent('/dir/old.txt');
+  await fireEvent.pointerDown(screen.getByText('File'));
+  await fireEvent.click(await screen.findByRole('menuitem', { name: 'Recent files' }));
+  expect(await screen.findByRole('menuitem', { name: '/dir/old.txt' })).toBeInTheDocument();
+});

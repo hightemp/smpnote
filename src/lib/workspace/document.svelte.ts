@@ -1,4 +1,5 @@
-import { Text, type EditorState, type TransactionSpec } from '@codemirror/state';
+import { Text, Transaction, type EditorState, type TransactionSpec } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import * as bookmarks from '../editor/bookmarks';
 import { createState, isLarge, restoreState, setReadOnly } from '../editor/state';
 import { t } from '../i18n/i18n.svelte';
@@ -50,6 +51,10 @@ export class Document {
   readOnly: boolean = $state(false);
   /** The file mixes line breaks; saving will make them all the same. */
   mixedEol: boolean = $state(false);
+  /** The file was deleted, and the user decided to keep the text. */
+  missing = $state(false);
+  /** New lines of the file appear by themselves; maintained by `Follower`. */
+  following = $state(false);
   /** Pinned tabs stay in front and survive closing of groups. */
   pinned = $state(false);
   /** Language chosen by the user: its name, '' for normal text, null for automatic. */
@@ -142,6 +147,38 @@ export class Document {
     this.saved = text;
     this.fingerprint = fingerprint;
     this.mixedEol = false;
+    this.missing = false;
+  }
+
+  /** Keeps the text although the file is now different or gone, so it counts as unsaved. */
+  keepOwnText(current: Fingerprint | null) {
+    this.saved = null;
+    if (current) this.fingerprint = current;
+    else this.missing = true;
+  }
+
+  /** Shows more of a growing file. This is not an edit: it can be neither undone nor saved. */
+  append(text: string, restarted: boolean) {
+    const { length } = this.state.doc;
+    const atEnd = this.state.selection.main.head === length;
+    const insert = this.state.toText(text);
+    const from = restarted ? 0 : length;
+    const end = from + insert.length;
+    this.dispatch({
+      changes: { from, to: length, insert },
+      ...((atEnd || restarted) && {
+        selection: { anchor: end },
+        effects: EditorView.scrollIntoView(end),
+      }),
+      annotations: Transaction.addToHistory.of(false),
+    });
+    this.saved = this.state.doc;
+  }
+
+  /** Switches following on or off, which also decides whether the text can be edited. */
+  setFollowing(following: boolean) {
+    this.following = following;
+    this.dispatch({ effects: setReadOnly(following || this.readOnly) });
   }
 
   /** Takes over the file as it is now. The old text can be brought back with undo. */
@@ -160,6 +197,7 @@ export class Document {
     this.readOnly = file.readOnly;
     this.mixedEol = file.mixedEol;
     this.large = isLarge(file.text);
+    this.missing = false;
   }
 
   /** Properties of the tab that only matter to the interface, for the session. */

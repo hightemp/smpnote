@@ -381,3 +381,39 @@ it('opens huge files only after a warning', async () => {
   await workspace.open('/huge');
   expect(titles()).toEqual(['huge']);
 });
+
+describe('closed tabs', () => {
+  it('come back in reverse order, files freshly read', async () => {
+    await opened('/a');
+    const draft = workspace.create();
+    type(draft, 'draft');
+    services.confirmClose.mockResolvedValue('discard');
+    await workspace.close(workspace.documents[0]!);
+    await workspace.close(draft);
+    await workspace.reopenClosed();
+    expect(workspace.active).toBe(draft);
+    expect([draft.state.doc.toString(), draft.dirty]).toEqual(['draft', true]);
+    services.openFile.mockResolvedValue(file('newer'));
+    await workspace.reopenClosed();
+    expect(workspace.active.title).toBe('a');
+    expect(workspace.active.state.doc.toString()).toBe('newer');
+    const count = workspace.documents.length;
+    await workspace.reopenClosed();
+    expect(workspace.documents).toHaveLength(count);
+  });
+
+  it('do not include empty ones', async () => {
+    await workspace.close(workspace.create());
+    expect(workspace.canReopen).toBe(false);
+  });
+});
+
+it('tells which files were used', async () => {
+  const used: string[] = [];
+  workspace.onFileUsed = (path) => used.push(path);
+  await workspace.open('/a');
+  services.pickSave.mockResolvedValue('/b');
+  await workspace.saveAs(workspace.active);
+  await workspace.save(workspace.active);
+  expect(used).toEqual(['/a', '/b']);
+});

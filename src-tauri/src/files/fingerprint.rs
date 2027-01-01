@@ -49,6 +49,28 @@ impl Fingerprint {
         self.size == other.size && self.hash == other.hash
     }
 
+    /// Compares with the file on disk and returns its current fingerprint, if it exists.
+    pub fn refresh(&self, path: &Path) -> io::Result<(DiskState, Option<Self>)> {
+        match fs::metadata(path) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Ok((DiskState::Missing, None));
+            }
+            result => {
+                let metadata = result?;
+                if metadata.len() == self.size && modified_ms(&metadata)? == self.modified_ms {
+                    return Ok((DiskState::Unchanged, Some(self.clone())));
+                }
+            }
+        }
+        let current = read(path)?.1;
+        let state = if self.same_content(&current) {
+            DiskState::Unchanged
+        } else {
+            DiskState::Changed
+        };
+        Ok((state, Some(current)))
+    }
+
     /// Compares with the file on disk, reading it only when size or time are inconclusive.
     pub fn compare(&self, path: &Path) -> io::Result<DiskState> {
         let metadata = match fs::metadata(path) {

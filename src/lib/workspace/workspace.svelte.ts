@@ -24,10 +24,17 @@ export interface WorkspaceServices {
   report(error: FileError, path: string): void;
 }
 
+const MAX_CLOSED = 20;
+
 /** The ordered set of open documents. There is always at least one. */
 export class Workspace {
   documents: Document[] = $state.raw([]);
   active: Document = $state.raw()!;
+  /** Called with the path of every file that is opened or saved under a new name. */
+  onFileUsed: (path: string) => void = () => {};
+  /** Tabs closed since the start, the latest last, including discarded text. */
+  private closed: Document[] = $state.raw([]);
+  private readonly saving = new WeakSet<Document>();
   private readonly saves = new WeakMap<Document, Promise<unknown>>();
 
   constructor(
@@ -99,9 +106,38 @@ export class Workspace {
     const index = this.documents.indexOf(document);
     if (index < 0) return true;
     this.documents = this.documents.filter((d) => d !== document);
+    if (!document.disposable) this.closed = [...this.closed, document].slice(-MAX_CLOSED);
     if (this.documents.length === 0) this.create();
     else if (this.active === document) {
       this.active = this.documents[Math.min(index, this.documents.length - 1)]!;
+    }
+    return true;
+  }
+
+  get canReopen(): boolean {
+    return this.closed.length > 0;
+  }
+
+  /** Brings back the tab closed last: files as they are now, other text as it was. */
+  async reopenClosed() {
+    const document = this.closed.at(-1);
+    if (!document) return;
+    this.closed = this.closed.slice(0, -1);
+    const { path } = document;
+    if (path !== null && (!document.dirty || this.documents.some((d) => d.path === path))) {
+      await this.open(path);
+      return;
+    }
+    this.add(document);
+  }
+
+  /** Before the program ends without storing a session: asks about every unsaved document. */
+  async confirmExit(): Promise<boolean> {
+    for (const document of this.documents.filter((d) => d.dirty)) {
+      this.active = document;
+      const answer = await this.services.confirmClose(document.title);
+      if (answer === 'cancel') return false;
+      if (answer === 'save' && !(await this.save(document))) return false;
     }
     return true;
   }
@@ -123,17 +159,44 @@ export class Workspace {
     }
     // The same file may have been opened while this one was being read.
     if (this.activatePath(path)) return;
+    this.add(document);
+    this.onFileUsed(path);
+  }
+
+  /** Shows a document in a new tab, or in place of an empty one. */
+  private add(document: Document) {
     this.documents = this.active.disposable
       ? this.documents.map((d) => (d === this.active ? document : d))
       : [...this.documents, document];
     this.active = document;
   }
 
+  isSaving(document: Document): boolean {
+    return this.saving.has(document);
+  }
+
+  /** Asks before unsaved changes are dropped; true when there are none. */
+  async mayDiscard(document: Document): Promise<boolean> {
+    return !document.dirty || this.services.confirmDiscard(document.title);
+  }
+
+  /** Takes over the current content of the file, dropping any changes. */
+  async reload(document: Document) {
+    // Legacy encodings cannot always be told apart, so a known one is kept.
+    const { encoding } = document.savedFormat;
+    await this.reloadAs(document, encoding.startsWith('UTF') ? null : encoding);
+  }
+
   /** Reads the file of a document again, interpreting it in the given encoding. */
   async reopen(document: Document, encoding: string) {
+    if (document.path !== null && (await this.mayDiscard(document))) {
+      await this.reloadAs(document, encoding);
+    }
+  }
+
+  private async reloadAs(document: Document, encoding: string | null) {
     const { path } = document;
     if (path === null) return;
-    if (document.dirty && !(await this.services.confirmDiscard(document.title))) return;
     try {
       const file = await this.read(path, encoding);
       if (file) document.reload(file);
@@ -186,7 +249,14 @@ export class Workspace {
   /** Queues writes per document, so each one sees the fingerprint left by the previous. */
   private write(document: Document, path: string): Promise<boolean> {
     const previous = this.saves.get(document) ?? Promise.resolve();
-    const next = previous.then(() => this.writeNow(document, path));
+    const next = previous.then(async () => {
+      this.saving.add(document);
+      try {
+        return await this.writeNow(document, path);
+      } finally {
+        this.saving.delete(document);
+      }
+    });
     this.saves.set(document, next);
     return next;
   }
@@ -194,6 +264,10 @@ export class Workspace {
   private async writeNow(document: Document, path: string): Promise<boolean> {
     if (document.readOnly) {
       this.report(new FileError({ kind: 'readOnly' }), path);
+      return false;
+    }
+    if (document.following) {
+      this.report(new FileError({ kind: 'following' }), path);
       return false;
     }
     const { format, state } = document;
@@ -210,7 +284,9 @@ export class Workspace {
         if (!(await this.services.confirmOverwrite(document.title))) return false;
         fingerprint = await write(null);
       }
+      const renamed = path !== document.path;
       document.markSaved(path, text, format, fingerprint);
+      if (renamed) this.onFileUsed(path);
       return true;
     } catch (error) {
       this.report(error, path);

@@ -2,11 +2,12 @@ import { EditorSelection, EditorState } from '@codemirror/state';
 import { describe, expect, it, vi } from 'vitest';
 import { clipboardText, insertClipboard } from '../editor/clipboard';
 import { Workspace, type WorkspaceServices } from '../workspace/workspace.svelte';
+import { Follower } from '../workspace/follower';
 import { Forms } from '../forms/forms.svelte';
 import { Search } from '../search/search.svelte';
 import { Settings } from '../settings/settings.svelte';
 import { createCommands, type CommandContext } from './commands';
-import { createKeyHandler } from './keys';
+import { checkShortcut, createKeyHandler } from './keys';
 import { formatShortcut } from './command';
 
 function setup() {
@@ -16,6 +17,7 @@ function setup() {
     settings: new Settings({}, vi.fn()),
     search: new Search(workspace),
     forms: new Forms(),
+    follower: new Follower(workspace, vi.fn()),
     tell: vi.fn(),
     editor: () => null,
     exit: vi.fn(),
@@ -76,6 +78,50 @@ describe('keyboard', () => {
     createKeyHandler(commands, () => true)(event);
     expect(workspace.documents).toHaveLength(1);
     expect(event.defaultPrevented).toBe(true);
+  });
+});
+
+describe('custom shortcuts', () => {
+  const press = (init: KeyboardEventInit) =>
+    new KeyboardEvent('keydown', { cancelable: true, ...init });
+  const ctrl = (key: string) => press({ key, code: `Key${key.toUpperCase()}`, ctrlKey: true });
+
+  it('replace the standard ones and can be removed', () => {
+    const { workspace, context, commands } = setup();
+    const handle = createKeyHandler(commands, () => false);
+    context.settings.set('shortcuts', { 'file.new': 'Mod+M' });
+    expect(commands['file.new'].shortcut).toBe('Mod+M');
+    handle(ctrl('n'));
+    expect(workspace.documents).toHaveLength(1);
+    handle(ctrl('m'));
+    expect(workspace.documents).toHaveLength(2);
+    context.settings.set('shortcuts', { 'file.new': null });
+    handle(ctrl('m'));
+    expect(workspace.documents).toHaveLength(2);
+    expect(commands['file.new'].shortcut).toBeUndefined();
+  });
+
+  it('silence the key that the editor would still handle', () => {
+    const { context, commands } = setup();
+    const handle = createKeyHandler(commands, () => false);
+    const event = () => press({ key: 'ArrowUp', code: 'ArrowUp', altKey: true });
+    const before = event();
+    handle(before);
+    expect(before.defaultPrevented).toBe(false);
+    context.settings.set('shortcuts', { 'edit.moveLineUp': 'Mod+Alt+U' });
+    const after = event();
+    handle(after);
+    expect(after.defaultPrevented).toBe(true);
+  });
+
+  it('are checked before they are accepted', () => {
+    const { commands } = setup();
+    expect(checkShortcut(commands, 'file.new', 'Mod+M')).toEqual({ ok: true });
+    expect(checkShortcut(commands, 'file.new', 'Mod+N')).toEqual({ ok: true });
+    expect(checkShortcut(commands, 'file.new', 'Mod+O')).toEqual({ ok: false, taken: 'file.open' });
+    expect(checkShortcut(commands, 'file.new', 'Mod+C')).toEqual({ ok: false, taken: 'edit.copy' });
+    expect(checkShortcut(commands, 'file.new', 'Shift+M')).toEqual({ ok: false, taken: null });
+    expect(checkShortcut(commands, 'file.new', 'F6')).toEqual({ ok: true });
   });
 });
 

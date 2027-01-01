@@ -87,12 +87,21 @@ describe('text properties', () => {
     ['a\n\tb', '\t'],
     ['a\n  b\n    c', '  '],
     ['a\n    b', '    '],
-    ['a', '    '],
-    ['/*\n * x\n */', '    '],
+    ['a', null],
+    ['/*\n * x\n */', null],
   ])('indentation of %j', (text, indent) => expect(detectIndent(text)).toBe(indent));
 
-  it('uses the detected indentation', () => {
-    expect(Document.untitled(1, 'a\n\tb').state.facet(indentUnit)).toBe('\t');
+  it('prefers the indentation of the text to the setting', () => {
+    workspace.documents = [Document.untitled(1, 'a\n\tb'), Document.untitled(2, 'a')];
+    const units = () => workspace.documents.map((d) => d.state.facet(indentUnit));
+    flushSync();
+    expect(units()).toEqual(['\t', '    ']);
+    settings.set('tabSize', 2);
+    flushSync();
+    expect(units()).toEqual(['\t', '  ']);
+    settings.set('indentWithTabs', true);
+    flushSync();
+    expect(units()).toEqual(['\t', '\t']);
   });
 
   it('treats huge texts and very long lines as large', () => {

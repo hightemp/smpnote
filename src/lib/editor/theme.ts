@@ -12,7 +12,10 @@ export const editorTheme = EditorView.theme({
     fontSize: 'var(--editor-font-size, 14px)',
   },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'ui-monospace, Consolas, Menlo, monospace', lineHeight: '1.45' },
+  '.cm-scroller': {
+    fontFamily: 'var(--editor-font, monospace)',
+    lineHeight: '1.45',
+  },
   '.cm-content': { caretColor: 'var(--editor-text)', cursor: 'text' },
   '.cm-cursor': { borderLeftColor: 'var(--editor-text)', borderLeftWidth: '2px' },
   '.cm-gutters': {

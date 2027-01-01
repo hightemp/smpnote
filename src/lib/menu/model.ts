@@ -2,6 +2,7 @@ import { languageNames } from '../editor/languages';
 import { languageCommands, markCommands, type Commands } from '../commands/commands';
 import type { App } from '../app';
 import { t } from '../i18n/i18n.svelte';
+import { themeChoices } from '../theme/theme';
 import type { Workspace } from '../workspace/workspace.svelte';
 import type { MenuEntry, Submenu } from './menus.svelte';
 
@@ -13,6 +14,22 @@ export function mainMenu({ commands: c, settings, workspace, view }: App): Subme
       entries: [
         c['file.new'],
         c['file.open'],
+        {
+          label: () => t('menu.recent'),
+          // Read when the menu opens, because the list changes.
+          get entries(): MenuEntry[] {
+            const files = settings.values.recent.map((path) => ({
+              label: () => path,
+              run: () => workspace.open(path),
+            }));
+            return [
+              ...files,
+              ...(files.length > 0 ? ['separator' as const] : []),
+              c['file.clearRecent'],
+            ];
+          },
+        },
+        c['file.reopenClosed'],
         'separator',
         c['file.save'],
         c['file.saveAs'],
@@ -23,6 +40,7 @@ export function mainMenu({ commands: c, settings, workspace, view }: App): Subme
         c['tabs.closeToTheRight'],
         c['tabs.closeUnchanged'],
         'separator',
+        c['app.settings'],
         c['app.exit'],
       ],
     },
@@ -105,13 +123,14 @@ export function mainMenu({ commands: c, settings, workspace, view }: App): Subme
         c['view.zoomOut'],
         c['view.zoomReset'],
         'separator',
+        c['view.follow'],
         c['view.foldAll'],
         c['view.unfoldAll'],
         'separator',
         { label: () => t('menu.syntax'), entries: syntaxMenu(workspace) },
         {
           label: () => t('menu.theme'),
-          entries: [c['theme.system'], c['theme.light'], c['theme.dark']],
+          entries: themeChoices.map((choice) => c[`theme.${choice}`]),
         },
         { label: () => t('menu.language'), entries: languageCommands(settings) },
         c['view.systemTitleBar'],

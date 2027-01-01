@@ -9,10 +9,12 @@
   import FormHost from './lib/forms/FormHost.svelte';
   import MenuHost from './lib/menu/MenuHost.svelte';
   import { editorMenu, mainMenu, tabMenu } from './lib/menu/model';
+  import { t } from './lib/i18n/i18n.svelte';
   import { isMac } from './lib/platform';
   import ResultsPanel from './lib/search/ResultsPanel.svelte';
   import SearchPanel from './lib/search/SearchPanel.svelte';
   import StatusBar from './lib/status/StatusBar.svelte';
+  import { dropTarget } from './lib/window/drop.svelte';
   import TitleBar from './lib/window/TitleBar.svelte';
   import TabBar from './lib/workspace/TabBar.svelte';
 
@@ -21,6 +23,8 @@
     () => app,
   );
 
+  const STANDARD_FONT = 'ui-monospace, Consolas, Menlo, monospace';
+
   const bar = untrack(() => mainMenu(app));
   const modalOpen = () => dialogs.current !== null || forms.current !== null;
 
@@ -28,7 +32,10 @@
   const keys = isMac
     ? { next: commands['tabs.next'], previous: commands['tabs.previous'] }
     : commands;
-  const onkeydown = createKeyHandler(keys, modalOpen);
+  const handleKey = createKeyHandler(keys, modalOpen);
+  const onkeydown = (event: KeyboardEvent) => {
+    if (!forms.capturing) handleKey(event);
+  };
 
   configureDocuments(workspace, settings);
   $effect(() => {
@@ -50,7 +57,10 @@
 
   $effect(() => {
     const size = `${settings.values.fontSize}px`;
-    document.documentElement.style.setProperty('--editor-font-size', size);
+    const { style } = document.documentElement;
+    style.setProperty('--editor-font-size', size);
+    const chosen = settings.values.fontFamily.trim();
+    style.setProperty('--editor-font', chosen ? `${chosen}, ${STANDARD_FONT}` : STANDARD_FONT);
     view.editor?.view.requestMeasure();
   });
 
@@ -95,8 +105,11 @@
   <StatusBar {workspace} {menus} />
 </div>
 <MenuHost {menus} />
-<FormHost {forms} editor={() => view.editor} />
+<FormHost {forms} {settings} {commands} editor={() => view.editor} />
 <DialogHost {dialogs} />
+{#if dropTarget.active}
+  <div class="drop">{t('drop.hint')}</div>
+{/if}
 
 <style>
   .window {
@@ -109,6 +122,19 @@
   /* Undecorated windows have no edge of their own on Linux. */
   :global(:root[data-platform='linux']) .framed {
     border: 1px solid var(--border);
+  }
+
+  .drop {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: grid;
+    place-content: center;
+    border: 3px dashed var(--accent);
+    background: var(--overlay);
+    color: #ffffff;
+    font-size: 20px;
+    pointer-events: none;
   }
 
   main {

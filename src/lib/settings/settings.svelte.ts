@@ -10,8 +10,22 @@ export interface SettingValues {
   invisibles: boolean;
   /** Font size of the editor in pixels. */
   fontSize: number;
+  /** Font of the editor; empty for the standard one. */
+  fontFamily: string;
+  tabSize: number;
+  indentWithTabs: boolean;
+  /** Bring back tabs and unsaved text at the next start. */
+  restoreSession: boolean;
+  /** Reload files changed by other programs without asking, unless there is unsaved text. */
+  autoReload: boolean;
+  /** Paths of files used lately, newest first. */
+  recent: string[];
+  /** Shortcuts chosen by the user by command id; null for none. */
+  shortcuts: Record<string, string | null>;
 }
 
+export const TAB_SIZES = [2, 3, 4, 8];
+const MAX_RECENT = 20;
 export const FONT_SIZE = { min: 6, standard: 14, max: 72 };
 
 type Raw = Record<string, unknown>;
@@ -37,6 +51,20 @@ export class Settings {
         raw.fontSize <= FONT_SIZE.max
           ? raw.fontSize
           : FONT_SIZE.standard,
+      fontFamily: typeof raw.fontFamily === 'string' ? raw.fontFamily : '',
+      tabSize: TAB_SIZES.find((size) => size === raw.tabSize) ?? 4,
+      indentWithTabs: raw.indentWithTabs === true,
+      restoreSession: raw.restoreSession !== false,
+      autoReload: raw.autoReload === true,
+      recent: Array.isArray(raw.recent)
+        ? raw.recent.filter((path) => typeof path === 'string')
+        : [],
+      shortcuts: Object.fromEntries(
+        Object.entries(raw.shortcuts ?? {}).filter(
+          (entry): entry is [string, string | null] =>
+            entry[1] === null || typeof entry[1] === 'string',
+        ),
+      ),
     };
   }
 
@@ -45,5 +73,10 @@ export class Settings {
     // Settings of newer versions are kept as they are.
     this.raw = { ...this.raw, ...this.values };
     this.save(this.raw);
+  }
+
+  addRecent(path: string) {
+    const others = this.values.recent.filter((other) => other !== path);
+    this.set('recent', [path, ...others].slice(0, MAX_RECENT));
   }
 }

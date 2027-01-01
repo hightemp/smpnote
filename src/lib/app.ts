@@ -2,12 +2,14 @@ import type { EditorView } from '@codemirror/view';
 import { createCommands, type CommandContext } from './commands/commands';
 import { Dialogs } from './dialog/dialogs.svelte';
 import type { Editor } from './editor/editor';
+import { readTail } from './files';
 import { Forms } from './forms/forms.svelte';
 import { t } from './i18n/i18n.svelte';
 import { Menus } from './menu/menus.svelte';
 import { Search } from './search/search.svelte';
 import type { Settings } from './settings/settings.svelte';
 import type { WindowFrame } from './window/frame.svelte';
+import { Follower } from './workspace/follower';
 import { createServices } from './workspace/services';
 import type { Document } from './workspace/document.svelte';
 import { Workspace } from './workspace/workspace.svelte';
@@ -28,6 +30,8 @@ export function createApp({ settings, frame, clipboard, documents, activeId }: E
   const view: { editor: Editor | null } = { editor: null };
   const search = new Search(workspace);
   const forms = new Forms();
+  const follower = new Follower(workspace, readTail);
+  workspace.onFileUsed = (path) => settings.addRecent(path);
   const menus = new Menus(() => view.editor?.focus());
   const commands = createCommands({
     workspace,
@@ -35,12 +39,13 @@ export function createApp({ settings, frame, clipboard, documents, activeId }: E
     clipboard,
     search,
     forms,
+    follower,
     tell: (message) => void dialogs.tell(message),
     editor: (): EditorView | null => view.editor?.view ?? null,
     exit: () => frame.close(),
     reportClipboard: () => void dialogs.tell(t('error.clipboard')),
   });
-  return { settings, frame, dialogs, workspace, view, menus, search, forms, commands };
+  return { settings, frame, dialogs, workspace, view, menus, search, forms, follower, commands };
 }
 
 export type App = ReturnType<typeof createApp>;

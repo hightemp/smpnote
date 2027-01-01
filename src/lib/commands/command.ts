@@ -5,6 +5,10 @@ export interface Command {
   label(): string;
   /** As returned by `shortcut()`. */
   shortcut?: string;
+  /** The shortcut before any changes by the user. */
+  standard?: string;
+  /** The shortcut is the same in all programs and cannot be changed. */
+  fixed?: boolean;
   /** Further shortcuts, which menus do not show. */
   aliases?: string[];
   /** The editor handles the shortcut itself; here it is only shown. */
@@ -21,6 +25,7 @@ const KEY_NAMES: Record<string, string> = {
   Equal: '+',
   Minus: '-',
   Slash: '/',
+  Comma: ',',
   ArrowUp: '↑',
   ArrowDown: '↓',
 };

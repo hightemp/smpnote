@@ -21,6 +21,7 @@
 <style>
   div {
     display: inline-flex;
+    align-self: start;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 4px;

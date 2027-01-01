@@ -3,4 +3,5 @@
 pub mod atomic;
 pub mod commands;
 pub mod fingerprint;
+pub mod tail;
 pub mod text;

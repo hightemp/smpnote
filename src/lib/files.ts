@@ -27,7 +27,7 @@ export type FileErrorDetails =
       kind: 'notFound' | 'permissionDenied' | 'isDirectory' | 'changedOnDisk' | 'unknownEncoding';
     }
   // Raised by the frontend itself.
-  | { kind: 'readOnly' | 'alreadyOpen' }
+  | { kind: 'readOnly' | 'alreadyOpen' | 'following' }
   | { kind: 'tooLarge'; size: number }
   | { kind: 'unmappable'; character: string; line: number }
   | { kind: 'io'; message: string };
@@ -72,6 +72,34 @@ export function saveFile(
   return call('save_file', { path, text, format, expected });
 }
 
-export function checkFile(path: string, fingerprint: Fingerprint): Promise<DiskState> {
-  return call('check_file', { path, fingerprint });
+export interface FileCheck {
+  state: DiskState;
+  /** Differs from the known one after the file changed or was merely touched. */
+  fingerprint: Fingerprint | null;
+}
+
+/** Looks for changes made by other programs. The answers come in the order of the questions. */
+export function checkFiles(
+  files: { path: string; fingerprint: Fingerprint }[],
+): Promise<FileCheck[]> {
+  return call('check_files', { files });
+}
+
+/** Opaque token that tells where reading of a growing file stopped. */
+export type TailPosition = { readonly __brand: 'TailPosition' };
+
+export interface Appended {
+  text: string;
+  position: TailPosition;
+  /** The file was truncated or replaced: `text` is its whole content. */
+  restarted: boolean;
+}
+
+/** Reads what was appended to a file since `position`, or all of it without one. */
+export function readTail(
+  path: string,
+  encoding: string,
+  position: TailPosition | null,
+): Promise<Appended> {
+  return call('read_tail', { path, encoding, position });
 }

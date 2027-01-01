@@ -26,3 +26,20 @@ it('stores every change and keeps values it does not know', () => {
     future: 1,
   });
 });
+
+it('remembers recent files, newest first and without repetitions', () => {
+  const settings = new Settings({ recent: ['/a', 5] }, vi.fn());
+  settings.addRecent('/b');
+  settings.addRecent('/a');
+  expect(settings.values.recent).toEqual(['/a', '/b']);
+  for (let i = 0; i < 50; i++) settings.addRecent(`/${i}`);
+  expect(settings.values.recent).toHaveLength(20);
+});
+
+it('drops invalid shortcuts', () => {
+  const settings = new Settings(
+    { shortcuts: { 'file.new': 'Mod+M', 'file.open': null, x: 5 } },
+    vi.fn(),
+  );
+  expect(settings.values.shortcuts).toEqual({ 'file.new': 'Mod+M', 'file.open': null });
+});

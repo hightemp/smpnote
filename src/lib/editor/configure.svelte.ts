@@ -12,8 +12,8 @@ export function configureDocuments(workspace: Workspace, settings: Settings) {
   const wanted = new WeakMap<Document, LanguageDescription | null>();
 
   const options = $derived.by((): ViewOptions => {
-    const { wrap, invisibles } = settings.values;
-    return { wrap, invisibles };
+    const { wrap, invisibles, tabSize, indentWithTabs } = settings.values;
+    return { wrap, invisibles, tabSize, indentWithTabs };
   });
 
   $effect(() => {

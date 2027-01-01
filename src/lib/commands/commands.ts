@@ -26,14 +26,17 @@ import type { Search } from '../search/search.svelte';
 import { FONT_SIZE, type Settings } from '../settings/settings.svelte';
 import { summarize } from '../summary';
 import { themeChoices } from '../theme/theme';
+import type { Follower } from '../workspace/follower';
 import type { Workspace } from '../workspace/workspace.svelte';
 import type { Command } from './command';
+import { applyCustomShortcuts } from './keys';
 
 export interface CommandContext {
   workspace: Workspace;
   settings: Settings;
   search: Search;
   forms: Forms;
+  follower: Follower;
   /** Shows a message. */
   tell(message: string): void;
   editor(): EditorView | null;
@@ -45,7 +48,7 @@ export interface CommandContext {
 
 /** The single list of everything the program can do. */
 export function createCommands(context: CommandContext) {
-  const { workspace, settings, search, forms } = context;
+  const { workspace, settings, search, forms, follower } = context;
   const command = (key: MessageKey, rest: Omit<Command, 'label'>): Command => ({
     label: () => t(key),
     ...rest,
@@ -54,7 +57,7 @@ export function createCommands(context: CommandContext) {
     const view = context.editor();
     if (view) action(view);
   };
-  const editable = () => !workspace.active.readOnly;
+  const editable = () => !workspace.active.readOnly && !workspace.active.following;
   /** An operation on the text; does nothing in read-only documents. */
   const operation = (operation: lines.Operation) =>
     inEditor((view) => {
@@ -83,7 +86,7 @@ export function createCommands(context: CommandContext) {
       run: () => settings.set('theme', choice),
     });
 
-  return {
+  const commands = {
     'file.new': command('file.new', { shortcut: 'Mod+N', run: () => workspace.create() }),
     'file.open': command('file.open', { shortcut: 'Mod+O', run: () => workspace.openPicked() }),
     'file.save': command('file.save', {
@@ -104,28 +107,44 @@ export function createCommands(context: CommandContext) {
       shortcut: 'Mod+W',
       run: () => workspace.close(workspace.active),
     }),
+    'file.reopenClosed': command('file.reopenClosed', {
+      shortcut: 'Mod+Shift+T',
+      enabled: () => workspace.canReopen,
+      run: () => workspace.reopenClosed(),
+    }),
+    'file.clearRecent': command('file.clearRecent', {
+      enabled: () => settings.values.recent.length > 0,
+      run: () => settings.set('recent', []),
+    }),
     'file.copyPath': command('file.copyPath', {
       enabled: () => workspace.active.path !== null,
       run: () =>
         context.clipboard.write(workspace.active.path ?? '').catch(() => context.reportClipboard()),
+    }),
+    'app.settings': command('app.settings', {
+      shortcut: 'Mod+Comma',
+      run: () => forms.open('settings'),
     }),
     'app.exit': command('app.exit', { run: () => context.exit() }),
 
     'edit.undo': command('edit.undo', {
       shortcut: 'Mod+Z',
       native: true,
+      fixed: true,
       enabled: () => undoDepth(workspace.active.state) > 0,
       run: inEditor(undo),
     }),
     'edit.redo': command('edit.redo', {
       shortcut: isMac ? 'Mod+Shift+Z' : 'Mod+Y',
       native: true,
+      fixed: true,
       enabled: () => redoDepth(workspace.active.state) > 0,
       run: inEditor(redo),
     }),
     'edit.cut': command('edit.cut', {
       shortcut: 'Mod+X',
       native: true,
+      fixed: true,
       enabled: editable,
       run: withClipboard(async (view) => {
         const { state } = view;
@@ -140,11 +159,13 @@ export function createCommands(context: CommandContext) {
     'edit.copy': command('edit.copy', {
       shortcut: 'Mod+C',
       native: true,
+      fixed: true,
       run: withClipboard((view) => context.clipboard.write(clipboardText(view.state).text)),
     }),
     'edit.paste': command('edit.paste', {
       shortcut: 'Mod+V',
       native: true,
+      fixed: true,
       enabled: editable,
       run: withClipboard(async (view) => {
         const text = await context.clipboard.read();
@@ -154,6 +175,7 @@ export function createCommands(context: CommandContext) {
     'edit.selectAll': command('edit.selectAll', {
       shortcut: 'Mod+A',
       native: true,
+      fixed: true,
       run: inEditor(selectAll),
     }),
 
@@ -315,6 +337,11 @@ export function createCommands(context: CommandContext) {
       aliases: ['Mod+Numpad0'],
       run: () => zoom(FONT_SIZE.standard),
     }),
+    'view.follow': command('view.follow', {
+      enabled: () => workspace.active.path !== null,
+      checked: () => workspace.active.following,
+      run: () => follower.toggle(workspace.active),
+    }),
     'view.foldAll': command('view.foldAll', { run: inEditor(foldAll) }),
     'view.unfoldAll': command('view.unfoldAll', { run: inEditor(unfoldAll) }),
     'view.summary': command('view.summary', { run: () => context.tell(summaryText(workspace)) }),
@@ -322,11 +349,15 @@ export function createCommands(context: CommandContext) {
     'theme.system': theme('system'),
     'theme.light': theme('light'),
     'theme.dark': theme('dark'),
+    'theme.contrast': theme('contrast'),
+    'theme.classic': theme('classic'),
     'view.systemTitleBar': command('view.systemTitleBar', {
       checked: () => settings.values.systemTitleBar,
       run: () => settings.set('systemTitleBar', !settings.values.systemTitleBar),
     }),
   } satisfies Record<string, Command>;
+  applyCustomShortcuts(commands, settings);
+  return commands;
 }
 
 export type Commands = ReturnType<typeof createCommands>;
