@@ -1,4 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const BASE = 'http://127.0.0.1:4444';
@@ -43,17 +46,31 @@ function killTree(child) {
   }
 }
 
+const windows = process.platform === 'win32';
+
+export const application = resolve(
+  process.env.APP ?? `src-tauri/target/release/smpnote${windows ? '.exe' : ''}`,
+);
+
+/** A fresh directory, so that tests never touch the real session of the user. */
+export const temporaryDirectory = () => mkdtempSync(join(tmpdir(), 'smpnote-e2e-'));
+
 /** Starts the built application through tauri-driver. */
-export async function launch(application) {
+export async function launch({ args = [], dataDirectory = temporaryDirectory() } = {}) {
   const capabilities = {
-    capabilities: { alwaysMatch: { 'tauri:options': { application } } },
+    capabilities: { alwaysMatch: { 'tauri:options': { application, args } } },
   };
   const nativeDriver = process.env.NATIVE_DRIVER;
   const driver = spawn('tauri-driver', nativeDriver ? ['--native-driver', nativeDriver] : [], {
     stdio: ['ignore', 'inherit', 'inherit'],
     detached: process.platform !== 'win32',
     // The driver talks to the browser over loopback, which must bypass any system proxy.
-    env: { ...process.env, no_proxy: 'localhost,127.0.0.1', NO_PROXY: 'localhost,127.0.0.1' },
+    env: {
+      ...process.env,
+      no_proxy: 'localhost,127.0.0.1',
+      NO_PROXY: 'localhost,127.0.0.1',
+      SMPNOTE_DATA_DIR: dataDirectory,
+    },
   });
   const spawnFailure = new Promise((_, reject) => driver.once('error', reject));
   try {
@@ -70,6 +87,19 @@ export async function launch(application) {
           click: () => call('POST', `${session}/element/${id}/click`, {}),
           type: (text) => call('POST', `${session}/element/${id}/value`, { text }),
         };
+      },
+      async findAll(selector) {
+        const body = { using: 'css selector', value: selector };
+        const found = await call('POST', `${session}/elements`, body);
+        return Promise.all(
+          found.map((element) => call('GET', `${session}/element/${element[ELEMENT]}/text`)),
+        );
+      },
+      /** Ends the program like a crash would: without any chance to save. */
+      async crash() {
+        if (windows) spawnSync('taskkill', ['/F', '/T', '/IM', 'smpnote.exe']);
+        else spawnSync('pkill', ['-9', '-f', application]);
+        await this.close();
       },
       async close() {
         await call('DELETE', session).catch(() => {});

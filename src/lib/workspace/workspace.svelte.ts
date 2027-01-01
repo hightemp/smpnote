@@ -1,5 +1,5 @@
 import { FileError, type FileErrorDetails, type openFile, type saveFile } from '../files';
-import { Document } from './document.svelte';
+import { Document, lowestFreeNumber } from './document.svelte';
 
 /** Everything the workspace needs from the outside world. */
 export interface WorkspaceServices {
@@ -20,15 +20,18 @@ export class Workspace {
   active: Document = $state.raw()!;
   private readonly saves = new WeakMap<Document, Promise<unknown>>();
 
-  constructor(private readonly services: WorkspaceServices) {
-    this.create();
+  constructor(
+    private readonly services: WorkspaceServices,
+    documents: Document[] = [],
+    activeId: string | null = null,
+  ) {
+    this.documents = documents;
+    this.active = documents.find((d) => d.id === activeId) ?? documents[0] ?? this.create();
   }
 
   create(): Document {
-    const used = new Set(this.documents.map((d) => d.path === null && d.untitledNumber));
-    let number = 1;
-    while (used.has(number)) number++;
-    const document = Document.untitled(number);
+    const used = this.documents.map((d) => d.path === null && d.untitledNumber);
+    const document = Document.untitled(lowestFreeNumber(used));
     this.documents = [...this.documents, document];
     this.active = document;
     return document;

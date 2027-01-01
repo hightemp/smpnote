@@ -19,6 +19,11 @@ export class Editor {
         this.document.state = view.state;
       },
     });
+    this.view.scrollDOM.addEventListener('scroll', () => {
+      const height = this.view.scrollDOM.scrollTop - this.view.documentPadding.top;
+      this.document.top = this.view.lineBlockAtHeight(height).from;
+    });
+    this.scrollToTopLine();
   }
 
   /** Switches to `document`, or refreshes it when its state was changed elsewhere. */
@@ -33,6 +38,12 @@ export class Editor {
     const scroll = this.scroll.get(document);
     // A snapshot is only valid for the text it was taken from.
     if (scroll?.text === document.state.doc) this.view.dispatch({ effects: scroll.restore });
+    else this.scrollToTopLine();
+  }
+
+  private scrollToTopLine() {
+    const top = Math.min(this.document.top, this.document.state.doc.length);
+    if (top > 0) this.view.dispatch({ effects: EditorView.scrollIntoView(top, { y: 'start' }) });
   }
 
   focus() {

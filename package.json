@@ -19,7 +19,7 @@
     "check:types": "svelte-check --fail-on-warnings",
     "check:test": "vitest run",
     "check:rust": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
-    "test:e2e": "node --test e2e/*.test.js"
+    "test:e2e": "node --test --test-concurrency=1 e2e/*.test.js"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

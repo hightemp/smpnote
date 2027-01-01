@@ -1,15 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import DialogHost from './lib/dialog/DialogHost.svelte';
-  import { Dialogs } from './lib/dialog/dialogs.svelte';
+  import type { Dialogs } from './lib/dialog/dialogs.svelte';
   import { Editor } from './lib/editor/editor';
   import { shortcut } from './lib/shortcuts';
-  import { createServices } from './lib/workspace/services';
   import TabBar from './lib/workspace/TabBar.svelte';
-  import { Workspace } from './lib/workspace/workspace.svelte';
+  import type { Workspace } from './lib/workspace/workspace.svelte';
 
-  const dialogs = new Dialogs();
-  const workspace = new Workspace(createServices(dialogs));
+  const { dialogs, workspace }: { dialogs: Dialogs; workspace: Workspace } = $props();
 
   const actions: Record<string, () => unknown> = {
     'Mod+N': () => workspace.create(),

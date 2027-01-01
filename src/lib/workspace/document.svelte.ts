@@ -1,5 +1,5 @@
-import type { EditorState, Text } from '@codemirror/state';
-import { createState } from '../editor/state';
+import { Text, type EditorState } from '@codemirror/state';
+import { createState, restoreState } from '../editor/state';
 import type { FileFormat, Fingerprint, OpenedFile } from '../files';
 
 const defaultFormat = (): FileFormat => ({
@@ -8,11 +8,28 @@ const defaultFormat = (): FileFormat => ({
   eol: navigator.userAgent.includes('Windows') ? 'crlf' : 'lf',
 });
 
+/** What is needed to bring a document back after a restart. */
+export interface DocumentSnapshot {
+  id: string;
+  path: string | null;
+  untitledNumber: number | null;
+  text: string;
+  dirty: boolean;
+  /** Content of the file; null when unknown, which keeps the document unsaved. */
+  savedText: string | null;
+  format: FileFormat | null;
+  fingerprint: Fingerprint | null;
+  readOnly: boolean;
+  mixedEol: boolean;
+  history: string | null;
+  selection: unknown;
+  top: number;
+}
+
 /** An open text. It knows nothing about the views that display it. */
 export class Document {
-  private static lastId = 0;
-
-  readonly id = `doc-${++Document.lastId}`;
+  /** Unique across launches, because the session refers to it. */
+  readonly id: string;
   state: EditorState = $state.raw(createState());
   path: string | null = $state(null);
   /** Number shown in the title until the document gets a file. */
@@ -21,11 +38,20 @@ export class Document {
   fingerprint: Fingerprint | null = null;
   readonly readOnly: boolean;
   readonly mixedEol: boolean;
-  private saved: Text = $state.raw(this.state.doc);
+  /** Offset of the first visible line, kept up to date by the view. */
+  top = 0;
+  /** Content of the file; null when unknown. */
+  private saved: Text | null = $state.raw(this.state.doc);
 
-  readonly dirty = $derived(!this.state.doc.eq(this.saved));
+  readonly dirty = $derived(this.saved === null || !this.state.doc.eq(this.saved));
 
-  private constructor(untitledNumber: number | null, readOnly: boolean, mixedEol: boolean) {
+  private constructor(
+    untitledNumber: number | null,
+    readOnly: boolean,
+    mixedEol: boolean,
+    id: string = crypto.randomUUID(),
+  ) {
+    this.id = id;
     this.untitledNumber = untitledNumber;
     this.readOnly = readOnly;
     this.mixedEol = mixedEol;
@@ -43,6 +69,19 @@ export class Document {
     document.path = path;
     document.format = file.format;
     document.fingerprint = file.fingerprint;
+    return document;
+  }
+
+  static restore(snapshot: DocumentSnapshot): Document {
+    const { id, untitledNumber, readOnly, mixedEol, text, savedText } = snapshot;
+    const document = new Document(untitledNumber, readOnly, mixedEol, id);
+    document.state = restoreState(text, readOnly, snapshot.selection, snapshot.history);
+    if (!snapshot.dirty) document.saved = document.state.doc;
+    else document.saved = savedText === null ? null : Text.of(savedText.split('\n'));
+    document.path = snapshot.path;
+    document.format = snapshot.format ?? document.format;
+    document.fingerprint = snapshot.fingerprint;
+    document.top = Math.min(snapshot.top, document.state.doc.length);
     return document;
   }
 
@@ -71,4 +110,10 @@ export class Document {
 function fileName(path: string): string {
   const windows = /^([a-z]:|\\\\)/i.test(path);
   return path.split(windows ? /[\\/]/ : '/').pop() || path;
+}
+
+export function lowestFreeNumber(used: readonly unknown[]): number {
+  let number = 1;
+  while (used.includes(number)) number++;
+  return number;
 }
