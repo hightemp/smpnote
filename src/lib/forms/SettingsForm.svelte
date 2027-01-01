@@ -1,8 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Command } from '../commands/command';
+  import { isLinux } from '../platform';
   import { languages, t } from '../i18n/i18n.svelte';
-  import { FONT_SIZE, TAB_SIZES, type Settings } from '../settings/settings.svelte';
+  import { FONT_SIZE, GRAPHICS, TAB_SIZES, type Settings } from '../settings/settings.svelte';
   import { themeChoices } from '../theme/theme';
   import Checkbox from '../ui/Checkbox.svelte';
   import Choice from '../ui/Choice.svelte';
@@ -91,6 +92,17 @@
           bind:value={() => String(values.tabSize), (size) => settings.set('tabSize', Number(size))}
           options={TAB_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
         />
+        {#if isLinux}
+          <span>{t('settings.graphics')}</span>
+          <div>
+            <Choice
+              label={t('settings.graphics')}
+              bind:value={() => values.graphics, (choice) => settings.set('graphics', choice)}
+              options={GRAPHICS.map((value) => ({ value, label: t(`graphics.${value}`) }))}
+            />
+            <p>{t('graphics.hint')}</p>
+          </div>
+        {/if}
       </div>
       {#each switches as name (name)}
         <Checkbox

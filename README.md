@@ -49,6 +49,8 @@ You can compare the downloaded file with `SHA256SUMS.txt` from the same release.
   5 million characters, up to 15 seconds.
 - In the editor, Tab inserts an indentation. To leave the editor with the keyboard, press Escape
   and then Tab. F10 opens the menu.
+- On Linux, if the window stays empty or flickers, set _Drawing_ to _Safe_ in the settings. With the
+  NVIDIA driver this is the default.
 - smpnote does not use the network.
 - `SMPNOTE_DATA_DIR` sets the folder for settings and the session, for example for portable use.
 

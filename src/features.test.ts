@@ -147,6 +147,12 @@ describe('settings', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('offer the way of drawing, which exists only on Linux', async () => {
+    await fireEvent.click(screen.getByRole('radio', { name: 'Safe' }));
+    expect(app.settings.values.graphics).toBe('safe');
+    expect(screen.getByText(/after a restart of the program/)).toBeInTheDocument();
+  });
+
   it('change shortcuts by pressing them', async () => {
     await fireEvent.click(screen.getByRole('radio', { name: 'Shortcuts' }));
     const change = () => screen.getByRole('button', { name: /^New: / });

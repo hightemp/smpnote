@@ -19,12 +19,16 @@ export interface SettingValues {
   restoreSession: boolean;
   /** Reload files changed by other programs without asking, unless there is unsaved text. */
   autoReload: boolean;
+  /** How to draw on Linux; read by the backend at the next start. */
+  graphics: GraphicsChoice;
   /** Paths of files used lately, newest first. */
   recent: string[];
   /** Shortcuts chosen by the user by command id; null for none. */
   shortcuts: Record<string, string | null>;
 }
 
+export const GRAPHICS = ['auto', 'fast', 'safe'] as const;
+export type GraphicsChoice = (typeof GRAPHICS)[number];
 export const TAB_SIZES = [2, 3, 4, 8];
 const MAX_RECENT = 20;
 export const FONT_SIZE = { min: 6, standard: 14, max: 72 };
@@ -58,6 +62,7 @@ export class Settings {
       indentWithTabs: raw.indentWithTabs === true,
       restoreSession: raw.restoreSession !== false,
       autoReload: raw.autoReload === true,
+      graphics: GRAPHICS.find((choice) => choice === raw.graphics) ?? 'auto',
       recent: Array.isArray(raw.recent)
         ? raw.recent.filter((path) => typeof path === 'string')
         : [],

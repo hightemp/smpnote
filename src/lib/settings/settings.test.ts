@@ -43,3 +43,9 @@ it('drops invalid shortcuts', () => {
   );
   expect(settings.values.shortcuts).toEqual({ 'file.new': 'Mod+M', 'file.open': null });
 });
+
+it('accepts only known ways of drawing', () => {
+  expect(new Settings({}, vi.fn()).values.graphics).toBe('auto');
+  expect(new Settings({ graphics: 'safe' }, vi.fn()).values.graphics).toBe('safe');
+  expect(new Settings({ graphics: 'warp' }, vi.fn()).values.graphics).toBe('auto');
+});

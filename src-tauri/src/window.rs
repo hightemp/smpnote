@@ -173,6 +173,8 @@ pub fn show_window(window: WebviewWindow) -> Result<(), String> {
         .and_then(|()| window.set_focus())
         .map_err(|error| error.to_string())?;
     #[cfg(target_os = "linux")]
-    tauri::Manager::state::<crate::graphics::StartRecord>(&window).succeed();
+    if let Some(record) = tauri::Manager::try_state::<crate::graphics::Record>(&window) {
+        record.succeed();
+    }
     Ok(())
 }

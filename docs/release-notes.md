@@ -1,7 +1,8 @@
 **This is a test version before 1.0.0.** Please report what does not work.
 
-New in 0.9.2: on Linux the program no longer crashes at the start when WebKit cannot use the
-graphics driver, which happens with NVIDIA.
+New in 0.9.3: on Linux the program finds out by itself whether the fast way of drawing works with
+your graphics driver, and falls back to a safe one without a visible crash. The settings let you
+choose. Version 0.9.1 crashed at the start with some drivers, NVIDIA among them.
 
 smpnote is a tabbed text editor that never loses your input: close it at any
 moment, and every tab and all unsaved text are back the next time.
@@ -21,8 +22,9 @@ See the [README](https://github.com/hightemp/smpnote#readme) for the features an
 
 **Это пробная версия перед 1.0.0.** Пожалуйста, сообщайте, что не работает.
 
-Новое в 0.9.2: на Linux программа больше не падает при запуске, если WebKit не может работать с
-видеодрайвером, как бывает с NVIDIA.
+Новое в 0.9.3: на Linux программа сама узнаёт, работает ли быстрая отрисовка с вашим видеодрайвером,
+и без видимого падения переходит на надёжную. Выбрать можно и в настройках. Версия 0.9.1 с
+некоторыми драйверами, в том числе NVIDIA, падала при запуске.
 
 smpnote — редактор с вкладками, который не теряет введённое: программу можно закрыть
 в любой момент, а при следующем запуске вернутся все вкладки и несохранённый текст.

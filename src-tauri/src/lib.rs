@@ -15,9 +15,17 @@ use std::{path::PathBuf, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindow, Wry, plugin::TauriPlugin};
 use window::WindowPlacement;
 
+#[cfg(target_os = "linux")]
+type Graphics = graphics::Record;
+#[cfg(not(target_os = "linux"))]
+type Graphics = ();
+
 pub fn run() {
     #[cfg(target_os = "linux")]
-    graphics::choose();
+    let graphics = graphics::choose();
+    #[cfg(not(target_os = "linux"))]
+    let graphics = None::<()>;
+
     tauri::Builder::default()
         // Must come first: a second instance only passes its files on and exits.
         .plugin(tauri_plugin_single_instance::init(
@@ -26,7 +34,7 @@ pub fn run() {
                 focus_window(app);
             },
         ))
-        .plugin(record_start())
+        .plugin(record_start(graphics))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(Requests::default())
@@ -95,16 +103,18 @@ pub fn run() {
         });
 }
 
-/// Comes after the check for other instances and before the first window.
-fn record_start() -> TauriPlugin<Wry> {
+/// Notes that a start begins whose drawing may fail. Comes after the check for other instances and
+/// before the first window.
+fn record_start(graphics: Option<Graphics>) -> TauriPlugin<Wry> {
     tauri::plugin::Builder::new("record-start")
-        .setup(|_app, _| {
+        .setup(move |_app, _| {
             #[cfg(target_os = "linux")]
-            {
-                let record = graphics::StartRecord::new(&data_directory(_app)?);
+            if let Some(record) = graphics {
                 record.begin();
                 _app.manage(record);
             }
+            #[cfg(not(target_os = "linux"))]
+            let _ = graphics;
             Ok(())
         })
         .build()

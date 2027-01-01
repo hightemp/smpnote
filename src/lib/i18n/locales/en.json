@@ -239,5 +239,10 @@
   "search.allFiles": "Hidden and ignored files",
   "search.running": "Searching…",
   "search.stop": "Stop",
-  "view.divider": "Border between the panes"
+  "view.divider": "Border between the panes",
+  "settings.graphics": "Drawing",
+  "graphics.auto": "Automatic",
+  "graphics.fast": "Fast",
+  "graphics.safe": "Safe",
+  "graphics.hint": "Applies after a restart of the program. Choose “Safe” if the window stays empty or flickers."
 }
