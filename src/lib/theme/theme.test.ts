@@ -35,8 +35,26 @@ describe.each(list)('theme %s', (_, theme: Theme) => {
     ['text', 'selection'],
     ['editorText', 'editor'],
     ['lineNumber', 'gutter'],
+    ['editorText', 'activeLine'],
+    ['editorText', 'match'],
+    ['editorText', 'wordMatch'],
+    ['editorText', 'selection'],
+    ['editorText', 'mark1'],
+    ['editorText', 'mark2'],
+    ['editorText', 'mark3'],
+    ['editorText', 'mark4'],
+    ['editorText', 'mark5'],
   ] as const)('%s is readable on %s', (text, background) => {
     expect(contrast(theme.colors[text], theme.colors[background])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe.each(list)('syntax colors of theme %s', (_, theme: Theme) => {
+  it.each(Object.entries(theme.syntax))('%s is readable', (_, color) => {
+    expect(contrast(color, theme.colors.editor)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('covers the same kinds of tokens as the others', () => {
+    expect(Object.keys(theme.syntax).sort()).toEqual(Object.keys(themes.light.syntax).sort());
   });
 });
 

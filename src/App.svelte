@@ -3,6 +3,7 @@
   import type { App } from './lib/app';
   import { createKeyHandler } from './lib/commands/keys';
   import DialogHost from './lib/dialog/DialogHost.svelte';
+  import { configureDocuments } from './lib/editor/configure.svelte';
   import { Editor } from './lib/editor/editor';
   import MenuHost from './lib/menu/MenuHost.svelte';
   import { editorMenu, mainMenu, tabMenu } from './lib/menu/model';
@@ -20,6 +21,13 @@
     ? { next: commands['tabs.next'], previous: commands['tabs.previous'] }
     : commands;
   const onkeydown = createKeyHandler(keys, () => dialogs.current !== null);
+
+  configureDocuments(workspace, settings);
+  $effect(() => {
+    const size = `${settings.values.fontSize}px`;
+    document.documentElement.style.setProperty('--editor-font-size', size);
+    view.editor?.view.requestMeasure();
+  });
 
   function attachEditor(node: HTMLElement) {
     // Untracked as a whole: otherwise every edit would re-run this attachment and rebuild the view.

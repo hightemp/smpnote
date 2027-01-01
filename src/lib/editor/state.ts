@@ -1,3 +1,4 @@
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import {
   defaultKeymap,
   history,
@@ -7,48 +8,102 @@ import {
   redoDepth,
   undoDepth,
 } from '@codemirror/commands';
-import { EditorState, type Extension } from '@codemirror/state';
-import { drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view';
+import {
+  bracketMatching,
+  foldGutter,
+  foldKeymap,
+  indentOnInput,
+  indentUnit,
+  type LanguageSupport,
+} from '@codemirror/language';
+import { Compartment, EditorState, type Extension } from '@codemirror/state';
+import {
+  crosshairCursor,
+  drawSelection,
+  EditorView,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers,
+  rectangularSelection,
+} from '@codemirror/view';
 import { t } from '../i18n/i18n.svelte';
-
-/** All colors come from the theme through CSS variables, so a switch needs no new state. */
-const theme = EditorView.theme({
-  '&': { height: '100%', backgroundColor: 'var(--editor)', color: 'var(--editor-text)' },
-  '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'ui-monospace, Consolas, Menlo, monospace', lineHeight: '1.45' },
-  '.cm-content': { caretColor: 'var(--editor-text)', cursor: 'text' },
-  '.cm-cursor': { borderLeftColor: 'var(--editor-text)', borderLeftWidth: '2px' },
-  '.cm-gutters': {
-    border: 'none',
-    backgroundColor: 'var(--gutter)',
-    color: 'var(--line-number)',
-  },
-  '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 12px' },
-  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':
-    { background: 'var(--selection)' },
-});
+import { highlightLayers } from './highlights';
+import { invisibles } from './invisibles';
+import { editorTheme, syntaxTheme } from './theme';
 
 const HISTORY_FIELDS = { history: historyField };
 /** Beyond these sizes (in characters) the undo history is not kept between launches. */
 const MAX_TEXT = 5_000_000;
 const MAX_HISTORY = 2_000_000;
+/** Parsing longer texts or lines makes typing slow. */
+const LARGE_TEXT = 5_000_000;
+const LONG_LINE = 100_000;
 
-function extensions(readOnly: boolean): Extension {
+const languageSlot = new Compartment();
+const optionsSlot = new Compartment();
+
+export interface ViewOptions {
+  wrap: boolean;
+  invisibles: boolean;
+}
+
+/** Replaces the language; null means normal text. */
+export const setLanguage = (support: LanguageSupport | null) =>
+  languageSlot.reconfigure(
+    support
+      ? [support, syntaxTheme, indentOnInput(), closeBrackets(), keymap.of(closeBracketsKeymap)]
+      : [],
+  );
+
+export const setViewOptions = (options: ViewOptions) =>
+  optionsSlot.reconfigure([
+    options.wrap ? EditorView.lineWrapping : [],
+    options.invisibles ? invisibles : [],
+  ]);
+
+/** True when a text is too big for features that read all of it on every change. */
+export function isLarge(text: string): boolean {
+  if (text.length > LARGE_TEXT) return true;
+  for (let start = 0, end; start < text.length; start = end + 1) {
+    end = text.indexOf('\n', start);
+    if (end < 0) end = text.length;
+    if (end - start > LONG_LINE) return true;
+  }
+  return false;
+}
+
+/** Guesses the indentation from the beginning of a text; four spaces when it has none. */
+export function detectIndent(text: string): string {
+  const match = /^(\t| {2,8})(?=\S)/m.exec(text.slice(0, 50_000));
+  return match?.[1] ?? '    ';
+}
+
+function extensions(text: string, readOnly: boolean): Extension {
   return [
     lineNumbers(),
+    highlightActiveLineGutter(),
+    foldGutter(),
     history(),
     drawSelection(),
+    highlightLayers,
     EditorState.allowMultipleSelections.of(true),
+    rectangularSelection(),
+    crosshairCursor(),
+    isLarge(text) ? [] : bracketMatching(),
     EditorState.readOnly.of(readOnly),
+    EditorState.tabSize.of(4),
+    indentUnit.of(detectIndent(text)),
     EditorView.contentAttributes.of(() => ({ 'aria-label': t('app.editor') })),
-    theme,
-    keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+    editorTheme,
+    optionsSlot.of([]),
+    languageSlot.of([]),
+    keymap.of([...foldKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
   ];
 }
 
 /** Creates the state of a plain text document with its own undo history. */
 export function createState(text = '', readOnly = false): EditorState {
-  return EditorState.create({ doc: text, extensions: extensions(readOnly) });
+  return EditorState.create({ doc: text, extensions: extensions(text, readOnly) });
 }
 
 /** Returns the undo history as a string, or null when it is empty or too large to keep. */
@@ -73,7 +128,7 @@ export function restoreState(
       selection,
       ...(history && { history: JSON.parse(history) as unknown }),
     };
-    return EditorState.fromJSON(json, { extensions: extensions(readOnly) }, HISTORY_FIELDS);
+    return EditorState.fromJSON(json, { extensions: extensions(text, readOnly) }, HISTORY_FIELDS);
   };
   for (const [s, h] of [
     [selection ?? start, serializedHistory],

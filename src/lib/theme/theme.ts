@@ -4,6 +4,7 @@ import light from './themes/light.json';
 export interface Theme {
   type: string;
   colors: typeof light.colors;
+  syntax: typeof light.syntax;
 }
 
 export const themes = { light, dark } satisfies Record<string, Theme>;
@@ -16,6 +17,9 @@ export function applyTheme(theme: Theme) {
   style.colorScheme = theme.type;
   for (const [name, color] of Object.entries(theme.colors)) {
     style.setProperty(`--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, color);
+  }
+  for (const [name, color] of Object.entries(theme.syntax)) {
+    style.setProperty(`--syntax-${name}`, color);
   }
 }
 

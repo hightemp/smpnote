@@ -1,5 +1,5 @@
-import { Text, type EditorState } from '@codemirror/state';
-import { createState, restoreState } from '../editor/state';
+import { Text, type EditorState, type TransactionSpec } from '@codemirror/state';
+import { createState, isLarge, restoreState } from '../editor/state';
 import { t } from '../i18n/i18n.svelte';
 import type { FileFormat, Fingerprint, OpenedFile } from '../files';
 
@@ -40,6 +40,14 @@ export class Document {
   fingerprint: Fingerprint | null = null;
   readonly readOnly: boolean;
   readonly mixedEol: boolean;
+  /** Language chosen by the user: its name, '' for normal text, null for automatic. */
+  language: string | null = $state(null);
+  /** The language in effect, set once its parser is loaded. */
+  languageName: string | null = $state(null);
+  /** Too big for features that read the whole text on every change. */
+  large = $state(false);
+  /** The view that displays this document at the moment; maintained by the view. */
+  view: { dispatch(spec: TransactionSpec): void } | null = null;
   /** Offset of the first visible line, kept up to date by the view. */
   top = 0;
   /** Content of the file; null when unknown. */
@@ -87,12 +95,19 @@ export class Document {
     document.state = restoreState(text, readOnly, snapshot.selection, snapshot.history);
     if (!snapshot.dirty) document.saved = document.state.doc;
     else document.saved = savedText === null ? null : Text.of(savedText.split('\n'));
+    document.large = isLarge(text);
     document.path = snapshot.path;
     document.format = snapshot.format ?? document.format;
     document.savedFormat = snapshot.savedFormat ?? document.format;
     document.fingerprint = snapshot.fingerprint;
     document.top = Math.min(snapshot.top, document.state.doc.length);
     return document;
+  }
+
+  /** Changes the document, whether it is displayed or not. */
+  dispatch(spec: TransactionSpec) {
+    if (this.view) this.view.dispatch(spec);
+    else this.state = this.state.update(spec).state;
   }
 
   get title(): string {
@@ -114,6 +129,7 @@ export class Document {
 
   private load(text: string) {
     this.state = createState(text, this.readOnly);
+    this.large = isLarge(text);
     this.saved = this.state.doc;
   }
 }

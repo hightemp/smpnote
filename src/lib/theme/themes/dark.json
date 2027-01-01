@@ -22,6 +22,28 @@
     "scrollbar": "#ffffff3d",
     "scrollbarHover": "#ffffff66",
     "overlay": "#00000080",
-    "shadow": "#00000080"
+    "shadow": "#00000080",
+    "activeLine": "#272b32",
+    "match": "#6b5514",
+    "wordMatch": "#2f5038",
+    "mark1": "#175c66",
+    "mark2": "#7a4413",
+    "mark3": "#73305f",
+    "mark4": "#4b3b8c",
+    "mark5": "#3f6212"
+  },
+  "syntax": {
+    "keyword": "#c9a0ff",
+    "string": "#9fd48b",
+    "regexp": "#ffb073",
+    "number": "#82c4ff",
+    "comment": "#8b949e",
+    "function": "#dcb8ff",
+    "type": "#f0c674",
+    "property": "#9ecbff",
+    "tag": "#7ee0a0",
+    "meta": "#a5adb8",
+    "link": "#7fb0ff",
+    "invalid": "#ff8a80"
   }
 }

@@ -6,7 +6,13 @@ export interface SettingValues {
   /** `system` or the id of a dictionary. */
   language: string;
   systemTitleBar: boolean;
+  wrap: boolean;
+  invisibles: boolean;
+  /** Font size of the editor in pixels. */
+  fontSize: number;
 }
+
+export const FONT_SIZE = { min: 6, standard: 14, max: 72 };
 
 type Raw = Record<string, unknown>;
 
@@ -23,6 +29,14 @@ export class Settings {
       language:
         typeof raw.language === 'string' && raw.language in dictionaries ? raw.language : 'system',
       systemTitleBar: raw.systemTitleBar === true,
+      wrap: raw.wrap === true,
+      invisibles: raw.invisibles === true,
+      fontSize:
+        typeof raw.fontSize === 'number' &&
+        raw.fontSize >= FONT_SIZE.min &&
+        raw.fontSize <= FONT_SIZE.max
+          ? raw.fontSize
+          : FONT_SIZE.standard,
     };
   }
 

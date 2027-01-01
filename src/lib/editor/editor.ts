@@ -23,6 +23,7 @@ export class Editor {
       const height = this.view.scrollDOM.scrollTop - this.view.documentPadding.top;
       this.document.top = this.view.lineBlockAtHeight(height).from;
     });
+    document.view = this.view;
     this.scrollToTopLine();
   }
 
@@ -31,7 +32,9 @@ export class Editor {
     if (document !== this.document) {
       const text = this.view.state.doc;
       this.scroll.set(this.document, { text, restore: this.view.scrollSnapshot() });
+      this.document.view = null;
       this.document = document;
+      document.view = this.view;
     }
     if (this.view.state === document.state) return;
     this.view.setState(document.state);
@@ -51,6 +54,7 @@ export class Editor {
   }
 
   destroy() {
+    this.document.view = null;
     this.view.destroy();
   }
 }
