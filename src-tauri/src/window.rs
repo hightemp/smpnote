@@ -49,7 +49,23 @@ impl WindowPlacement {
             .collect();
         let stored = *self.current.lock().unwrap();
         let rect = match (stored, areas.first()) {
-            (Some(placement), _) => fit(placement.rect, &areas),
+            (Some(Placement { rect, .. }), _) => {
+                // The frame belongs to the window too; on Windows a part of it is invisible.
+                let (outer, inner) = (window.outer_size()?, window.inner_size()?);
+                let frame_width = outer.width.saturating_sub(inner.width);
+                let frame_height = outer.height.saturating_sub(inner.height);
+                let whole = Rect {
+                    width: rect.width + frame_width,
+                    height: rect.height + frame_height,
+                    ..rect
+                };
+                let fitted = fit(whole, &areas);
+                Rect {
+                    width: fitted.width.saturating_sub(frame_width),
+                    height: fitted.height.saturating_sub(frame_height),
+                    ..fitted
+                }
+            }
             (None, Some(area)) => {
                 let size = window.inner_size()?;
                 center(size.width, size.height, *area)
