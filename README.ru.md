@@ -1,10 +1,26 @@
-# smpnote
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" width="96" height="96" alt="">
+</p>
 
-Лёгкий текстовый редактор с вкладками для Windows, macOS и Linux, который не теряет введённое.
+<h1 align="center">smpnote</h1>
 
-[English version](README.md)
+<p align="center">Лёгкий текстовый редактор с вкладками для Windows, macOS и Linux,<br>который не теряет введённое.</p>
 
-![smpnote с подсветкой синтаксиса, двумя областями и картой документа](docs/screenshot-dark.png)
+<p align="center"><a href="README.md">English</a> · <b>Русский</b></p>
+
+<p align="center">
+  <a href="https://github.com/hightemp/smpnote/releases"><img alt="Release" src="https://img.shields.io/github/v/release/hightemp/smpnote?include_prereleases&label=release&color=1f5fd6"></a>
+  <a href="https://github.com/hightemp/smpnote/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hightemp/smpnote/ci.yml?branch=main&label=CI"></a>
+  <a href="https://github.com/hightemp/smpnote/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/hightemp/smpnote/total?color=1f5fd6"></a>
+  <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-57606a">
+  <a href="https://tauri.app"><img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri&logoColor=white"></a>
+  <a href="https://svelte.dev"><img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2ea043"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-dark.png" alt="smpnote с подсветкой синтаксиса, двумя областями и картой документа">
+</p>
 
 Программу можно закрыть в любой момент, вопросов не будет. При следующем запуске вернутся все
 вкладки, в том числе безымянные и с несохранёнными изменениями. Они по-прежнему будут помечены как

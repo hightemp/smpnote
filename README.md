@@ -1,10 +1,26 @@
-# smpnote
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" width="96" height="96" alt="">
+</p>
 
-A lightweight tabbed text editor for Windows, macOS and Linux that never loses your input.
+<h1 align="center">smpnote</h1>
 
-[Русская версия](README.ru.md)
+<p align="center">A lightweight tabbed text editor for Windows, macOS and Linux<br>that never loses your input.</p>
 
-![smpnote with syntax highlighting, two panes and the document map](docs/screenshot-dark.png)
+<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
+
+<p align="center">
+  <a href="https://github.com/hightemp/smpnote/releases"><img alt="Release" src="https://img.shields.io/github/v/release/hightemp/smpnote?include_prereleases&label=release&color=1f5fd6"></a>
+  <a href="https://github.com/hightemp/smpnote/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hightemp/smpnote/ci.yml?branch=main&label=CI"></a>
+  <a href="https://github.com/hightemp/smpnote/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/hightemp/smpnote/total?color=1f5fd6"></a>
+  <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-57606a">
+  <a href="https://tauri.app"><img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri&logoColor=white"></a>
+  <a href="https://svelte.dev"><img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2ea043"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-dark.png" alt="smpnote with syntax highlighting, two panes and the document map">
+</p>
 
 Close the program at any moment, without questions. The next time you start it, every tab is back,
 including untitled ones and files with unsaved changes. They are still marked as unsaved, and your
