@@ -39,6 +39,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          cache-on-failure: true
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm tauri build
@@ -48,11 +49,32 @@ jobs:
         run: cargo install tauri-driver --locked
       - name: End-to-end tests (Linux)
         if: runner.os == 'Linux'
+        timeout-minutes: 5
+        env:
+          WEBKIT_DISABLE_DMABUF_RENDERER: 1
         run: xvfb-run -a pnpm test:e2e
+      # A crash at startup looks like a WebDriver timeout, so show how the app behaves on its own.
+      - name: Diagnose startup (Linux)
+        if: failure() && runner.os == 'Linux'
+        run: |
+          code=0
+          G_MESSAGES_DEBUG=all timeout 10 xvfb-run -a src-tauri/target/release/smpnote || code=$?
+          echo "exit code $code (124 means it kept running)"
+      # The driver version must match the installed WebView2 runtime.
+      - name: Download Edge WebDriver
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $client = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $version = (Get-ItemProperty $client).pv
+          Write-Host "WebView2 $version"
+          Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile "$env:RUNNER_TEMP/driver.zip"
+          Expand-Archive "$env:RUNNER_TEMP/driver.zip" "$env:RUNNER_TEMP/driver"
+          "NATIVE_DRIVER=$env:RUNNER_TEMP\driver\msedgedriver.exe" >> $env:GITHUB_ENV
       - name: End-to-end tests (Windows)
         if: runner.os == 'Windows'
-        shell: bash
-        run: NATIVE_DRIVER="$EDGEWEBDRIVER/msedgedriver.exe" pnpm test:e2e
+        timeout-minutes: 5
+        run: pnpm test:e2e
       - uses: actions/upload-artifact@v7
         with:
           name: smpnote-${{ runner.os }}
