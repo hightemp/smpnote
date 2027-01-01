@@ -1,0 +1,35 @@
+import dark from './themes/dark.json';
+import light from './themes/light.json';
+
+export interface Theme {
+  type: string;
+  colors: typeof light.colors;
+}
+
+export const themes = { light, dark } satisfies Record<string, Theme>;
+export type ThemeChoice = 'system' | keyof typeof themes;
+export const themeChoices = ['system', 'light', 'dark'] as const satisfies ThemeChoice[];
+
+/** Publishes the colors as CSS variables: `textMuted` becomes `--text-muted`. */
+export function applyTheme(theme: Theme) {
+  const { style } = document.documentElement;
+  style.colorScheme = theme.type;
+  for (const [name, color] of Object.entries(theme.colors)) {
+    style.setProperty(`--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, color);
+  }
+}
+
+/** Applies the chosen theme, tracking the system for `system`. Returns a function that stops. */
+export function followTheme(
+  choice: ThemeChoice,
+  query = window.matchMedia('(prefers-color-scheme: dark)'),
+): () => void {
+  if (choice !== 'system') {
+    applyTheme(themes[choice]);
+    return () => {};
+  }
+  const apply = () => applyTheme(query.matches ? themes.dark : themes.light);
+  apply();
+  query.addEventListener('change', apply);
+  return () => query.removeEventListener('change', apply);
+}

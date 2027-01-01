@@ -1,0 +1,27 @@
+{
+  "type": "dark",
+  "colors": {
+    "chrome": "#2a2d32",
+    "surface": "#303338",
+    "menu": "#303338",
+    "editor": "#1e2024",
+    "gutter": "#1e2024",
+    "tabActive": "#1e2024",
+    "hover": "#3d4148",
+    "pressed": "#4a4f57",
+    "border": "#44484f",
+    "text": "#e4e6ea",
+    "textMuted": "#a9b0ba",
+    "editorText": "#dfe2e7",
+    "lineNumber": "#8a929d",
+    "accent": "#7fb0ff",
+    "accentText": "#10203a",
+    "danger": "#c42b1c",
+    "dirty": "#ff8a73",
+    "selection": "#2f5185",
+    "scrollbar": "#ffffff3d",
+    "scrollbarHover": "#ffffff66",
+    "overlay": "#00000080",
+    "shadow": "#00000080"
+  }
+}

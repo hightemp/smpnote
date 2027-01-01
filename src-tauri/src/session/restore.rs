@@ -32,6 +32,7 @@ pub struct RestoredTab {
     pub dirty: bool,
     /// What the file contains, when `dirty` and known.
     pub saved_text: Option<String>,
+    pub saved_format: Option<FileFormat>,
     /// What happened to the file since the tab last saw it.
     pub disk: DiskState,
     pub format: Option<FileFormat>,
@@ -90,6 +91,7 @@ fn restore_tab(store: &Store, tab: Tab) -> io::Result<Option<RestoredTab>> {
         text: content.text,
         dirty: content.dirty,
         saved_text: content.saved_text,
+        saved_format: content.saved_format,
         disk: content.disk,
         format: content.format,
         fingerprint: content.fingerprint,
@@ -102,6 +104,7 @@ struct Content {
     text: String,
     dirty: bool,
     saved_text: Option<String>,
+    saved_format: Option<FileFormat>,
     disk: DiskState,
     format: Option<FileFormat>,
     fingerprint: Option<Fingerprint>,
@@ -118,6 +121,7 @@ fn combine(
         text,
         dirty: true,
         saved_text,
+        saved_format: None,
         disk,
         format: tab.format.clone(),
         fingerprint: tab.fingerprint.clone(),
@@ -125,28 +129,44 @@ fn combine(
         mixed_eol: false,
     };
     match (backup, file) {
-        // The backup may equal the file after a crash right after saving.
-        (Some(text), Some(Ok(file))) if text != file.text => {
+        (backup, Some(Ok(file))) => {
             let same = tab
                 .fingerprint
                 .as_ref()
                 .is_some_and(|f| f.same_content(&file.fingerprint));
-            Some(if same {
-                unsaved(text, Some(file.text), DiskState::Unchanged)
-            } else {
-                unsaved(text, None, DiskState::Changed)
+            // Detection may guess another encoding, so for an unchanged file the session knows best.
+            let known = tab
+                .saved_format
+                .as_ref()
+                .or(tab.format.as_ref())
+                .filter(|_| same);
+            let file_format = known.cloned().unwrap_or(file.format);
+            if let Some(text) = backup {
+                // Both are equal after a crash right after saving.
+                let same_format = tab.format.as_ref().is_none_or(|f| *f == file_format);
+                if text != file.text || !same_format {
+                    if !same && text != file.text {
+                        return Some(unsaved(text, None, DiskState::Changed));
+                    }
+                    return Some(Content {
+                        saved_format: Some(file_format),
+                        fingerprint: Some(file.fingerprint),
+                        ..unsaved(text, Some(file.text), DiskState::Unchanged)
+                    });
+                }
+            }
+            Some(Content {
+                text: file.text,
+                dirty: false,
+                saved_text: None,
+                saved_format: None,
+                disk: DiskState::Unchanged,
+                format: Some(file_format),
+                fingerprint: Some(file.fingerprint),
+                read_only: file.read_only,
+                mixed_eol: file.mixed_eol,
             })
         }
-        (_, Some(Ok(file))) => Some(Content {
-            text: file.text,
-            dirty: false,
-            saved_text: None,
-            disk: DiskState::Unchanged,
-            format: Some(file.format),
-            fingerprint: Some(file.fingerprint),
-            read_only: file.read_only,
-            mixed_eol: file.mixed_eol,
-        }),
         (Some(text), Some(Err(_))) => Some(unsaved(text, None, DiskState::Missing)),
         (None, Some(Err(_))) => None,
         (backup, None) => {
@@ -167,11 +187,8 @@ fn open_known(path: &str, tab: &Tab) -> Result<OpenedFile, FileError> {
             .compare(&path)
             .is_ok_and(|state| state == DiskState::Unchanged)
     });
-    let encoding = tab
-        .format
-        .as_ref()
-        .filter(|_| unchanged)
-        .map(|f| f.encoding.clone());
+    let format = tab.saved_format.as_ref().or(tab.format.as_ref());
+    let encoding = format.filter(|_| unchanged).map(|f| f.encoding.clone());
     open_file(path, encoding)
 }
 
@@ -315,6 +332,37 @@ mod tests {
         let tab = fixture.restore_tab();
         assert_eq!((tab.dirty, tab.disk), (false, DiskState::Unchanged));
         assert_ne!(tab.fingerprint, fixture.tab.fingerprint);
+    }
+
+    #[test]
+    fn a_changed_format_is_an_unsaved_change() {
+        let mut fixture = fixture().with_backup("да");
+        let known = |eol| FileFormat {
+            encoding: "windows-1251".into(),
+            bom: false,
+            eol,
+        };
+        fs::write(&fixture.file, b"\xe4\xe0").unwrap();
+        let opened = open_file(fixture.file.clone(), Some("windows-1251".into())).unwrap();
+        fixture.tab.fingerprint = Some(opened.fingerprint);
+        fixture.tab.saved_format = Some(known(opened.format.eol));
+        let utf8 = FileFormat {
+            encoding: "UTF-8".into(),
+            ..known(opened.format.eol)
+        };
+        fixture.tab.format = Some(utf8.clone());
+
+        let tab = fixture.restore_tab();
+        assert_eq!((tab.text.as_str(), tab.dirty), ("да", true));
+        assert_eq!(
+            tab.saved_text.as_deref(),
+            Some("да"),
+            "read in the old encoding"
+        );
+        assert_eq!(
+            (tab.format, tab.saved_format),
+            (Some(utf8), fixture.tab.saved_format.clone())
+        );
     }
 
     #[test]

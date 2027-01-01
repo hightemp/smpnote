@@ -35,6 +35,7 @@ export class SessionWriter {
         path: document.path,
         untitledNumber: document.untitledNumber,
         format: document.format,
+        savedFormat: document.savedFormat,
         fingerprint: document.fingerprint,
         selection: document.state.selection.toJSON() as unknown,
         top: document.top,

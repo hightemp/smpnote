@@ -133,9 +133,10 @@ export class Workspace {
       this.report(new FileError({ kind: 'readOnly' }), path);
       return false;
     }
-    const text = document.state.doc;
+    const { format, state } = document;
+    const text = state.doc;
     const write = (expected: Document['fingerprint']) =>
-      this.services.saveFile(path, text.toString(), document.format, expected);
+      this.services.saveFile(path, text.toString(), format, expected);
     try {
       let fingerprint;
       try {
@@ -146,7 +147,7 @@ export class Workspace {
         if (!(await this.services.confirmOverwrite(document.title))) return false;
         fingerprint = await write(null);
       }
-      document.markSaved(path, text, fingerprint);
+      document.markSaved(path, text, format, fingerprint);
       return true;
     } catch (error) {
       this.report(error, path);

@@ -1,6 +1,7 @@
 pub mod files;
 pub mod requests;
 pub mod session;
+pub mod settings;
 
 use requests::Requests;
 use session::commands::SessionState;

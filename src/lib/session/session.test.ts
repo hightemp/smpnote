@@ -127,6 +127,7 @@ describe('restoreDocuments', () => {
     text: 'mine',
     dirty: true,
     savedText: 'disk',
+    savedFormat: format,
     disk: 'unchanged',
     format,
     fingerprint: print('f0'),
@@ -150,6 +151,19 @@ describe('restoreDocuments', () => {
     expect(document.dirty).toBe(true);
     const changes = { from: 0, to: 4, insert: 'disk' };
     document.state = document.state.update({ changes }).state;
+    expect(document.dirty).toBe(false);
+  });
+
+  it('remembers a changed format', async () => {
+    await workspace.open('/a');
+    const changed = { ...format, eol: 'crlf' } as const;
+    workspace.active.format = changed;
+    await writer.save();
+    expect(manifest().tabs[0]).toMatchObject({ format: changed, savedFormat: format });
+
+    const document = restoreOne({ text: 'disk', format: changed });
+    expect(document.dirty).toBe(true);
+    document.format = { ...format };
     expect(document.dirty).toBe(false);
   });
 

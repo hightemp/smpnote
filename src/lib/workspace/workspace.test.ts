@@ -106,6 +106,25 @@ describe('unsaved mark', () => {
   });
 });
 
+describe('file format', () => {
+  it('counts as an unsaved change until it is changed back', async () => {
+    const document = await opened('/a');
+    const original = document.format;
+    document.format = { ...original, eol: 'crlf' };
+    expect(document.dirty).toBe(true);
+    document.format = { ...original };
+    expect(document.dirty).toBe(false);
+    document.format = { ...original, encoding: 'KOI8-R' };
+    await workspace.save(document);
+    expect(document.dirty).toBe(false);
+  });
+
+  it('does not make an empty untitled document unsaved', () => {
+    workspace.active.format = { ...workspace.active.format, encoding: 'KOI8-R' };
+    expect(workspace.active.dirty).toBe(false);
+  });
+});
+
 describe('open', () => {
   it('replaces an untouched untitled tab', async () => {
     await workspace.open('/dir/a.txt');

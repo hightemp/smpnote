@@ -40,6 +40,8 @@ pub struct Tab {
     /// Revision of the undo history.
     pub history: Option<u64>,
     pub format: Option<FileFormat>,
+    /// Format of the file itself, which differs after the user picked another one.
+    pub saved_format: Option<FileFormat>,
     /// The file as it was last read or written.
     pub fingerprint: Option<Fingerprint>,
     /// Serialized editor selection, opaque here.

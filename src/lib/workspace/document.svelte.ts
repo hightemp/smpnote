@@ -1,5 +1,6 @@
 import { Text, type EditorState } from '@codemirror/state';
 import { createState, restoreState } from '../editor/state';
+import { t } from '../i18n/i18n.svelte';
 import type { FileFormat, Fingerprint, OpenedFile } from '../files';
 
 const defaultFormat = (): FileFormat => ({
@@ -17,6 +18,7 @@ export interface DocumentSnapshot {
   dirty: boolean;
   /** Content of the file; null when unknown, which keeps the document unsaved. */
   savedText: string | null;
+  savedFormat: FileFormat | null;
   format: FileFormat | null;
   fingerprint: Fingerprint | null;
   readOnly: boolean;
@@ -43,7 +45,14 @@ export class Document {
   /** Content of the file; null when unknown. */
   private saved: Text | null = $state.raw(this.state.doc);
 
-  readonly dirty = $derived(this.saved === null || !this.state.doc.eq(this.saved));
+  /** Format of the file, which differs from `format` after the user picked another one. */
+  savedFormat: FileFormat = $state.raw(this.format);
+
+  readonly dirty = $derived(
+    this.saved === null ||
+      !this.state.doc.eq(this.saved) ||
+      (!this.disposable && !sameFormat(this.format, this.savedFormat)),
+  );
 
   private constructor(
     untitledNumber: number | null,
@@ -67,7 +76,7 @@ export class Document {
     const document = new Document(null, file.readOnly, file.mixedEol);
     document.load(file.text);
     document.path = path;
-    document.format = file.format;
+    document.format = document.savedFormat = file.format;
     document.fingerprint = file.fingerprint;
     return document;
   }
@@ -80,13 +89,14 @@ export class Document {
     else document.saved = savedText === null ? null : Text.of(savedText.split('\n'));
     document.path = snapshot.path;
     document.format = snapshot.format ?? document.format;
+    document.savedFormat = snapshot.savedFormat ?? document.format;
     document.fingerprint = snapshot.fingerprint;
     document.top = Math.min(snapshot.top, document.state.doc.length);
     return document;
   }
 
   get title(): string {
-    return this.path ? fileName(this.path) : `new ${this.untitledNumber}`;
+    return this.path ? fileName(this.path) : t('untitled', { number: this.untitledNumber ?? 0 });
   }
 
   /** An untitled document without any text can be replaced without losing anything. */
@@ -94,9 +104,10 @@ export class Document {
     return this.path === null && this.state.doc.length === 0;
   }
 
-  /** Records that `text` is what the file at `path` now contains. */
-  markSaved(path: string, text: Text, fingerprint: Fingerprint) {
+  /** Records what the file at `path` now contains. */
+  markSaved(path: string, text: Text, format: FileFormat, fingerprint: Fingerprint) {
     this.path = path;
+    this.savedFormat = format;
     this.saved = text;
     this.fingerprint = fingerprint;
   }
@@ -105,6 +116,10 @@ export class Document {
     this.state = createState(text, this.readOnly);
     this.saved = this.state.doc;
   }
+}
+
+function sameFormat(a: FileFormat, b: FileFormat): boolean {
+  return a.encoding === b.encoding && a.bom === b.bom && a.eol === b.eol;
 }
 
 function fileName(path: string): string {

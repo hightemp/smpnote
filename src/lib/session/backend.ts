@@ -10,6 +10,8 @@ export interface SessionTab {
   /** Revision of the stored undo history. */
   history: number | null;
   format: FileFormat;
+  /** Format of the file itself. */
+  savedFormat: FileFormat;
   fingerprint: Fingerprint | null;
   selection: unknown;
   /** Offset of the first visible line. */
@@ -30,6 +32,7 @@ export interface RestoredTab {
   dirty: boolean;
   /** Content of the file, when `dirty` and known. */
   savedText: string | null;
+  savedFormat: FileFormat | null;
   disk: DiskState;
   format: FileFormat | null;
   fingerprint: Fingerprint | null;
