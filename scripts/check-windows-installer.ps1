@@ -15,7 +15,10 @@ function Get-Programs {
   $extensions | ForEach-Object {
     $length = 1024
     $result = [System.Text.StringBuilder]::new($length)
-    [void][Shell.Assoc]::AssocQueryString(0, 2, ".$_", $null, $result, [ref]$length)
+    # PowerShell would turn a plain $null into an empty string, for which nothing is found.
+    $verb = [NullString]::Value
+    $code = [Shell.Assoc]::AssocQueryString(0, 2, ".$_", $verb, $result, [ref]$length)
+    if ($code -ne 0) { throw "Windows does not tell what opens .$_ ($code)" }
     ".$_ -> $result"
   }
 }
