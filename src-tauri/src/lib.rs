@@ -1,5 +1,7 @@
 pub mod files;
 pub mod geometry;
+#[cfg(target_os = "linux")]
+pub mod graphics;
 pub mod requests;
 pub mod search;
 pub mod session;
@@ -10,10 +12,12 @@ use requests::Requests;
 use session::commands::SessionState;
 use settings::SettingsFile;
 use std::{path::PathBuf, time::Duration};
-use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindow, Wry, plugin::TauriPlugin};
 use window::WindowPlacement;
 
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    graphics::choose();
     tauri::Builder::default()
         // Must come first: a second instance only passes its files on and exits.
         .plugin(tauri_plugin_single_instance::init(
@@ -22,6 +26,7 @@ pub fn run() {
                 focus_window(app);
             },
         ))
+        .plugin(record_start())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(Requests::default())
@@ -88,6 +93,21 @@ pub fn run() {
             }
             _ => {}
         });
+}
+
+/// Comes after the check for other instances and before the first window.
+fn record_start() -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("record-start")
+        .setup(|_app, _| {
+            #[cfg(target_os = "linux")]
+            {
+                let record = graphics::StartRecord::new(&data_directory(_app)?);
+                record.begin();
+                _app.manage(record);
+            }
+            Ok(())
+        })
+        .build()
 }
 
 /// `SMPNOTE_DATA_DIR` allows portable use and isolated tests.

@@ -171,5 +171,8 @@ pub fn show_window(window: WebviewWindow) -> Result<(), String> {
     window
         .show()
         .and_then(|()| window.set_focus())
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    #[cfg(target_os = "linux")]
+    tauri::Manager::state::<crate::graphics::StartRecord>(&window).succeed();
+    Ok(())
 }
