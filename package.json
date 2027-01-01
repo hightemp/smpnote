@@ -1,7 +1,9 @@
 {
   "name": "smpnote",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.9.0",
+  "license": "MIT",
+  "repository": "github:hightemp/smpnote",
   "type": "module",
   "packageManager": "pnpm@10.32.1",
   "engines": {
@@ -42,6 +44,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/svelte": "^5.4.2",
     "@types/node": "^26.6.12",
+    "axe-core": "^4.14.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.3.0",
     "eslint-plugin-svelte": "^3.26.0",

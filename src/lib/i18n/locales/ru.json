@@ -248,5 +248,6 @@
   "search.mask": "Файлы, например *.ts, !*.test.ts",
   "search.allFiles": "Скрытые и игнорируемые файлы",
   "search.running": "Идёт поиск…",
-  "search.stop": "Остановить"
+  "search.stop": "Остановить",
+  "view.divider": "Граница между областями"
 }

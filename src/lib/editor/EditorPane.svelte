@@ -29,15 +29,17 @@
   }
 </script>
 
-<main
+<div
+  class="editor"
+  role="presentation"
   onfocusin={() => split.focus(pane)}
   oncontextmenu={(event) =>
     menus.openAt({ x: event.clientX, y: event.clientY }, editorMenu(commands))}
   {@attach attachEditor}
-></main>
+></div>
 
 <style>
-  main {
+  .editor {
     flex: 1;
     min-width: 0;
     min-height: 0;

@@ -75,9 +75,9 @@
     custom={!settings.values.systemTitleBar}
   />
   <TabBar {workspace} {menus} tabMenu={tabMenu(commands)} />
-  <div class="editors" {@attach (node) => on(node, 'wheel', zoomWithWheel, { passive: false })}>
+  <main class="editors" {@attach (node) => on(node, 'wheel', zoomWithWheel, { passive: false })}>
     <Panes {app} />
-  </div>
+  </main>
   {#if search.results}
     <ResultsPanel {search} results={search.results} />
   {/if}

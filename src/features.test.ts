@@ -188,6 +188,16 @@ describe('two panes', () => {
     expect(editors()[0]).toHaveTextContent('changed');
   });
 
+  it('can be resized from the keyboard', async () => {
+    app.commands['view.splitRight'].run();
+    await tick();
+    const divider = screen.getByRole('separator', { name: 'Border between the panes' });
+    await fireEvent.keyDown(divider, { key: 'ArrowRight' });
+    expect(divider).toHaveAttribute('aria-valuenow', '55');
+    for (let i = 0; i < 20; i++) await fireEvent.keyDown(divider, { key: 'ArrowLeft' });
+    expect(divider).toHaveAttribute('aria-valuenow', '15');
+  });
+
   it('can be switched and closed from the keyboard', async () => {
     app.commands['view.splitDown'].run();
     await tick();

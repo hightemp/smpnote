@@ -3,6 +3,7 @@ name = "smpnote"
 version = "0.0.0"
 description = "A lightweight tabbed text editor that never loses your input"
 edition = "2024"
+license = "MIT"
 publish = false
 
 [lib]

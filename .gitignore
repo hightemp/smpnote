@@ -5,3 +5,4 @@ target/
 .DS_Store
 src-tauri/gen/
 e2e-config.json
+THIRD-PARTY-LICENSES.txt

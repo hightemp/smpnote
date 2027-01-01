@@ -67,8 +67,10 @@
 
   function onkeydown(event: KeyboardEvent) {
     const step = ({ ArrowRight: 1, ArrowLeft: -1 } as const)[event.key];
-    if (!step) return;
-    workspace.cycle(step);
+    // The close buttons are for the mouse only, as a list of tabs may contain nothing but tabs.
+    if (event.key === 'Delete') void workspace.close(workspace.active);
+    else if (step) workspace.cycle(step);
+    else return;
     event.preventDefault();
   }
 
@@ -150,6 +152,7 @@
             type="button"
             class="icon"
             tabindex="-1"
+            aria-hidden="true"
             aria-label={t('tab.close', { title: document.title })}
             onclick={() => workspace.close(document)}
           >

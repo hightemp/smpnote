@@ -52,6 +52,18 @@ jobs:
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/dmg/*.dmg
+      - name: Check the Debian package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y desktop-file-utils ./src-tauri/target/release/bundle/deb/*.deb
+          desktop-file-validate /usr/share/applications/smpnote.desktop
+          grep '^Exec=smpnote %F$' /usr/share/applications/smpnote.desktop
+          grep '^MimeType=.*text/plain' /usr/share/applications/smpnote.desktop
+          sudo apt-get remove -y smpnote
+      - name: Check the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/check-windows-installer.ps1
       # WKWebView has no WebDriver for plain tauri-driver, so macOS runs unit tests only.
       - name: Install tauri-driver
         if: runner.os != 'macOS'

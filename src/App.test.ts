@@ -40,7 +40,7 @@ it('creates, switches and closes tabs', async () => {
   expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('new 2');
   await fireEvent.click(screen.getByRole('tab', { name: 'new 1' }));
   expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('new 1');
-  await fireEvent.click(screen.getByRole('button', { name: 'Close new 1' }));
+  await fireEvent.click(screen.getByLabelText('Close new 1'));
   expect(tabs()).toEqual(['new 2']);
 });
 
@@ -94,4 +94,13 @@ it('closes a tab with the middle button and opens its menu with the right one', 
   expect(await screen.findByRole('menuitem', { name: /Save as/ })).toBeInTheDocument();
   await fireEvent(first, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
   expect(tabs()).toEqual(['new 2']);
+});
+
+it('closes the focused tab with Delete', async () => {
+  open();
+  await fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
+  const tab = screen.getByRole('tab', { selected: true });
+  tab.focus();
+  await fireEvent.keyDown(tab, { key: 'Delete' });
+  expect(tabs()).toEqual(['new 1']);
 });

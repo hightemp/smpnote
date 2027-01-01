@@ -1,12 +1,14 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { App } from '../app';
+  import { t } from '../i18n/i18n.svelte';
   import EditorPane from './EditorPane.svelte';
 
   const { app }: { app: App } = $props();
   const { split } = untrack(() => app);
 
   let container: HTMLElement;
+  const LIMITS = { min: 0.15, max: 0.85 };
   /** Share of the first pane. */
   let share = $state(0.5);
   let dragging = $state(false);
@@ -16,16 +18,36 @@
     const { left, top, width, height } = container.getBoundingClientRect();
     const position =
       split.direction === 'row' ? (event.clientX - left) / width : (event.clientY - top) / height;
-    share = Math.min(0.85, Math.max(0.15, position));
+    setShare(position);
+  }
+
+  function setShare(value: number) {
+    share = Math.min(LIMITS.max, Math.max(LIMITS.min, value));
+  }
+
+  function onkeydown(event: KeyboardEvent) {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    setShare(share + step * 0.05);
+    event.preventDefault();
   }
 </script>
 
 <div class={['panes', split.direction]} style:--share={share} bind:this={container}>
   {#each split.panes as pane (pane)}
     {#if pane === 1}
+      <!-- A movable separator is a control, unlike a plain one. -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
       <div
         class="divider"
-        role="presentation"
+        role="separator"
+        tabindex="0"
+        aria-label={t('view.divider')}
+        aria-orientation={split.direction === 'row' ? 'vertical' : 'horizontal'}
+        aria-valuemin={LIMITS.min * 100}
+        aria-valuemax={LIMITS.max * 100}
+        aria-valuenow={Math.round(share * 100)}
+        {onkeydown}
         onpointerdown={(event) => {
           dragging = true;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -91,7 +113,9 @@
     background: var(--border);
   }
 
-  .divider:hover {
+  .divider:hover,
+  .divider:focus-visible {
+    outline: none;
     background: var(--accent);
   }
 

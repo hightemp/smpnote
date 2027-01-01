@@ -38,6 +38,13 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "hightemp",
+    "copyright": "Copyright © 2027 hightemp",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "homepage": "https://github.com/hightemp/smpnote",
+    "shortDescription": "Tabbed text editor that never loses your input",
+    "longDescription": "A lightweight text editor with tabs, syntax highlighting and search. Unsaved text comes back after closing the program or a crash."
   }
 }

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "fileAssociations": [
+      {
+        "ext": ["txt", "text"],
+        "mimeType": "text/plain",
+        "description": "Text document"
+      },
+      {
+        "ext": ["log"],
+        "mimeType": "text/x-log",
+        "description": "Log file"
+      },
+      {
+        "ext": ["md", "markdown"],
+        "mimeType": "text/markdown",
+        "description": "Markdown document"
+      },
+      {
+        "ext": ["ini", "cfg", "conf", "properties", "env"],
+        "mimeType": "text/x-ini",
+        "description": "Configuration file"
+      },
+      {
+        "ext": ["json"],
+        "mimeType": "application/json",
+        "description": "JSON document"
+      },
+      {
+        "ext": ["yaml", "yml"],
+        "mimeType": "application/x-yaml",
+        "description": "YAML document"
+      },
+      {
+        "ext": ["toml"],
+        "mimeType": "application/toml",
+        "description": "TOML document"
+      },
+      {
+        "ext": ["xml"],
+        "mimeType": "application/xml",
+        "description": "XML document"
+      },
+      {
+        "ext": ["csv", "tsv"],
+        "mimeType": "text/csv",
+        "description": "Table as text"
+      },
+      {
+        "ext": ["css"],
+        "mimeType": "text/css",
+        "description": "Style sheet"
+      },
+      {
+        "ext": ["js", "mjs", "cjs"],
+        "mimeType": "application/javascript",
+        "description": "JavaScript source"
+      },
+      {
+        "ext": ["ts", "tsx", "jsx"],
+        "mimeType": "text/x-typescript",
+        "description": "TypeScript source"
+      },
+      {
+        "ext": ["py"],
+        "mimeType": "text/x-python",
+        "description": "Python source"
+      },
+      {
+        "ext": ["rs"],
+        "mimeType": "text/rust",
+        "description": "Rust source"
+      },
+      {
+        "ext": ["c", "h"],
+        "mimeType": "text/x-csrc",
+        "description": "C source"
+      },
+      {
+        "ext": ["cpp", "hpp"],
+        "mimeType": "text/x-c++src",
+        "description": "C++ source"
+      },
+      {
+        "ext": ["cs"],
+        "mimeType": "text/x-csharp",
+        "description": "C# source"
+      },
+      {
+        "ext": ["java"],
+        "mimeType": "text/x-java",
+        "description": "Java source"
+      },
+      {
+        "ext": ["go"],
+        "mimeType": "text/x-go",
+        "description": "Go source"
+      },
+      {
+        "ext": ["php"],
+        "mimeType": "application/x-php",
+        "description": "PHP source"
+      },
+      {
+        "ext": ["rb"],
+        "mimeType": "application/x-ruby",
+        "description": "Ruby source"
+      },
+      {
+        "ext": ["sh"],
+        "mimeType": "application/x-shellscript",
+        "description": "Shell script"
+      },
+      {
+        "ext": ["sql"],
+        "mimeType": "application/sql",
+        "description": "SQL source"
+      },
+      {
+        "ext": ["lua"],
+        "mimeType": "text/x-lua",
+        "description": "Lua source"
+      },
+      {
+        "ext": ["diff", "patch"],
+        "mimeType": "text/x-diff",
+        "description": "Difference between files"
+      }
+    ]
+  }
+}

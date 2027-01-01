@@ -1,0 +1,161 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "fileAssociations": [
+      {
+        "ext": ["txt", "text"],
+        "name": "Text document",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["log"],
+        "name": "Log file",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["md", "markdown"],
+        "name": "Markdown document",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["ini", "cfg", "conf", "properties", "env"],
+        "name": "Configuration file",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["json"],
+        "name": "JSON document",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["yaml", "yml"],
+        "name": "YAML document",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["toml"],
+        "name": "TOML document",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["xml"],
+        "name": "XML document",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["csv", "tsv"],
+        "name": "Table as text",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["css"],
+        "name": "Style sheet",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["js", "mjs", "cjs"],
+        "name": "JavaScript source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["ts", "tsx", "jsx"],
+        "name": "TypeScript source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["py"],
+        "name": "Python source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["rs"],
+        "name": "Rust source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["c", "h"],
+        "name": "C source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["cpp", "hpp"],
+        "name": "C++ source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["cs"],
+        "name": "C# source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["java"],
+        "name": "Java source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["go"],
+        "name": "Go source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["php"],
+        "name": "PHP source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["rb"],
+        "name": "Ruby source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["sh"],
+        "name": "Shell script",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["sql"],
+        "name": "SQL source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["lua"],
+        "name": "Lua source",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["diff", "patch"],
+        "name": "Difference between files",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ],
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "12.0"
+    }
+  }
+}

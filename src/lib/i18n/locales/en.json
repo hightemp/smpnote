@@ -238,5 +238,6 @@
   "search.mask": "Files, for example *.ts, !*.test.ts",
   "search.allFiles": "Hidden and ignored files",
   "search.running": "Searching…",
-  "search.stop": "Stop"
+  "search.stop": "Stop",
+  "view.divider": "Border between the panes"
 }
