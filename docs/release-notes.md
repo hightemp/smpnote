@@ -1,13 +1,17 @@
-**This is a test version before 1.0.0.** Please report what does not work.
+The first stable release of smpnote, a tabbed text editor that never loses your input: close it at
+any moment, and every tab and all unsaved text are back the next time.
 
-New in 0.9.4: on Linux the program finds out by itself whether the fast way of drawing works with
-your graphics driver, and falls back to a safe one without a visible crash. The settings let you
-choose. Version 0.9.1 crashed at the start with some drivers, NVIDIA among them.
+**What it can do**
 
-smpnote is a tabbed text editor that never loses your input: close it at any
-moment, and every tab and all unsaved text are back the next time.
+- Tabs that can be moved, pinned and reopened; two panes; a document map
+- Syntax highlighting for more than 80 languages
+- Search and replace with regular expressions, in all tabs and in the files of a folder
+- Several cursors, operations on lines, bookmarks and colored marks
+- UTF-8, UTF-16 and legacy encodings
+- Notices changes made by other programs and follows growing log files
+- Themes, custom shortcuts, English and Russian interface
 
-See the [README](https://github.com/hightemp/smpnote#readme) for the features and shortcuts.
+See the [README](https://github.com/hightemp/smpnote#readme) for the shortcuts.
 
 **Before you install**
 
@@ -20,17 +24,20 @@ See the [README](https://github.com/hightemp/smpnote#readme) for the features an
 
 ---
 
-**Это пробная версия перед 1.0.0.** Пожалуйста, сообщайте, что не работает.
+Первый стабильный выпуск smpnote, редактора с вкладками, который не теряет введённое: программу можно
+закрыть в любой момент, а при следующем запуске вернутся все вкладки и несохранённый текст.
 
-Новое в 0.9.4: на Linux программа сама узнаёт, работает ли быстрая отрисовка с вашим видеодрайвером,
-и без видимого падения переходит на надёжную. Выбрать можно и в настройках. Версия 0.9.1 с
-некоторыми драйверами, в том числе NVIDIA, падала при запуске.
+**Что он умеет**
 
-smpnote — редактор с вкладками, который не теряет введённое: программу можно закрыть
-в любой момент, а при следующем запуске вернутся все вкладки и несохранённый текст.
+- Вкладки можно перемещать, закреплять и возвращать; две области; карта документа
+- Подсветка синтаксиса больше чем для 80 языков
+- Поиск и замена с регулярными выражениями, во всех вкладках, поиск по файлам в папке
+- Несколько курсоров, операции со строками, закладки и цветные пометки
+- UTF-8, UTF-16 и старые кодировки
+- Замечает изменения файлов другими программами, следит за растущими логами
+- Темы, свои горячие клавиши, интерфейс на русском и английском
 
-Возможности и горячие клавиши описаны в
-[README](https://github.com/hightemp/smpnote/blob/main/README.ru.md).
+Горячие клавиши описаны в [README](https://github.com/hightemp/smpnote/blob/main/README.ru.md).
 
 **Перед установкой**
 
