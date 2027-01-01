@@ -17,6 +17,7 @@ chardetng = "1.0.0"
 encoding_rs = "0.8.44"
 serde = { version = "1.0.230", features = ["derive"] }
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2.9.0"
 tempfile = "3.27.0"
 
 [dev-dependencies]
@@ -29,3 +30,6 @@ all = { level = "deny", priority = -1 }
 codegen-units = 1
 lto = true
 strip = true
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Storage_FileSystem"] }

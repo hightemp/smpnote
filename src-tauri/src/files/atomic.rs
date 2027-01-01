@@ -72,6 +72,10 @@ fn stage(target: &Path, bytes: &[u8]) -> io::Result<NamedTempFile> {
 }
 
 fn commit(staged: NamedTempFile, target: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    let Some(staged) = replace_keeping_metadata(staged, target) else {
+        return Ok(());
+    };
     staged.persist(target).map_err(|error| error.error)?;
     #[cfg(unix)]
     if let Some(parent) = target.parent().filter(|p| !p.as_os_str().is_empty()) {
@@ -79,6 +83,22 @@ fn commit(staged: NamedTempFile, target: &Path) -> io::Result<()> {
         let _ = File::open(parent).and_then(|directory| directory.sync_all());
     }
     Ok(())
+}
+
+/// Keeps the ACL, attributes and alternate streams of the original file, which a rename drops.
+/// Returns the staged file when there is nothing to replace or the file system cannot do it.
+#[cfg(windows)]
+fn replace_keeping_metadata(staged: NamedTempFile, target: &Path) -> Option<tempfile::TempPath> {
+    use std::{os::windows::ffi::OsStrExt, ptr::null};
+    use windows_sys::Win32::Storage::FileSystem::ReplaceFileW;
+
+    // The handle has to be closed before the system can replace the file.
+    let staged = staged.into_temp_path();
+    let wide = |path: &Path| -> Vec<u16> { path.as_os_str().encode_wide().chain([0]).collect() };
+    let (from, to) = (wide(&staged), wide(target));
+    // SAFETY: both paths are NUL-terminated and outlive the call; the other pointers may be null.
+    let replaced = unsafe { ReplaceFileW(to.as_ptr(), from.as_ptr(), null(), 0, null(), null()) };
+    (replaced == 0).then_some(staged)
 }
 
 fn overwrite(target: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -221,5 +241,19 @@ mod tests {
             result.unwrap();
             assert_eq!(fs::read(&path).unwrap(), b"new");
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn keeps_windows_metadata() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("a.txt");
+        fs::write(&path, "old").unwrap();
+        // Like ACLs, an alternate data stream is lost when a file is merely renamed over.
+        let stream = dir.path().join("a.txt:note");
+        fs::write(&stream, "kept").unwrap();
+        write(&path, b"new").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
+        assert_eq!(fs::read(&stream).unwrap(), b"kept");
     }
 }
