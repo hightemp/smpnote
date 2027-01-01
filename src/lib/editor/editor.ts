@@ -1,21 +1,45 @@
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { EditorState } from '@codemirror/state';
-import { drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view';
+import type { StateEffect, Text } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
+import type { Document } from '../workspace/document.svelte';
 
-/** Creates a plain text editor inside `parent`. The caller must `destroy()` the returned view. */
-export function createEditor(parent: HTMLElement, doc = ''): EditorView {
-  return new EditorView({
-    parent,
-    state: EditorState.create({
-      doc,
-      extensions: [
-        lineNumbers(),
-        history(),
-        drawSelection(),
-        EditorState.allowMultipleSelections.of(true),
-        EditorView.contentAttributes.of({ 'aria-label': 'Editor' }),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
-      ],
-    }),
-  });
+/** A view that displays one document at a time and writes edits back to it. */
+export class Editor {
+  readonly view: EditorView;
+  private readonly scroll = new WeakMap<Document, { text: Text; restore: StateEffect<unknown> }>();
+
+  constructor(
+    parent: HTMLElement,
+    private document: Document,
+  ) {
+    this.view = new EditorView({
+      parent,
+      state: document.state,
+      dispatchTransactions: (transactions, view) => {
+        view.update(transactions);
+        this.document.state = view.state;
+      },
+    });
+  }
+
+  /** Switches to `document`, or refreshes it when its state was changed elsewhere. */
+  show(document: Document) {
+    if (document !== this.document) {
+      const text = this.view.state.doc;
+      this.scroll.set(this.document, { text, restore: this.view.scrollSnapshot() });
+      this.document = document;
+    }
+    if (this.view.state === document.state) return;
+    this.view.setState(document.state);
+    const scroll = this.scroll.get(document);
+    // A snapshot is only valid for the text it was taken from.
+    if (scroll?.text === document.state.doc) this.view.dispatch({ effects: scroll.restore });
+  }
+
+  focus() {
+    this.view.focus();
+  }
+
+  destroy() {
+    this.view.destroy();
+  }
 }

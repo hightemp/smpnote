@@ -26,6 +26,8 @@ export type FileErrorDetails =
   | {
       kind: 'notFound' | 'permissionDenied' | 'isDirectory' | 'changedOnDisk' | 'unknownEncoding';
     }
+  // Raised by the frontend itself.
+  | { kind: 'readOnly' | 'alreadyOpen' }
   | { kind: 'unmappable'; character: string; line: number }
   | { kind: 'io'; message: string };
 

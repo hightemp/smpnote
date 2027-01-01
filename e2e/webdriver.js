@@ -67,6 +67,7 @@ export async function launch(application) {
         const id = (await call('POST', `${session}/element`, body))[ELEMENT];
         return {
           text: () => call('GET', `${session}/element/${id}/text`),
+          click: () => call('POST', `${session}/element/${id}/click`, {}),
           type: (text) => call('POST', `${session}/element/${id}/value`, { text }),
         };
       },
