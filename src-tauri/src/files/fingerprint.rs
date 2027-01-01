@@ -44,6 +44,11 @@ impl Fingerprint {
         Ok(Self::new(modified_ms(&fs::metadata(path)?)?, bytes))
     }
 
+    /// Ignores the time, which changes when a file is merely touched or copied.
+    pub fn same_content(&self, other: &Self) -> bool {
+        self.size == other.size && self.hash == other.hash
+    }
+
     /// Compares with the file on disk, reading it only when size or time are inconclusive.
     pub fn compare(&self, path: &Path) -> io::Result<DiskState> {
         let metadata = match fs::metadata(path) {
