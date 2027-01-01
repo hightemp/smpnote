@@ -5,16 +5,20 @@ import {
   type openFile,
   type saveFile,
 } from '../files';
+import { folderOf } from '../paths';
 import { Document, lowestFreeNumber } from './document.svelte';
 
 /** Everything the workspace needs from the outside world. */
 export interface WorkspaceServices {
   openFile: typeof openFile;
   saveFile: typeof saveFile;
-  /** Lets the user pick files to open; empty when cancelled. */
-  pickOpen(): Promise<string[]>;
+  /**
+   * Lets the user pick files to open; empty when cancelled. Starts in the given folder, or in the
+   * documents of the user.
+   */
+  pickOpen(folder: string | null): Promise<string[]>;
   /** Lets the user pick where to save; null when cancelled. */
-  pickSave(suggestion: string): Promise<string | null>;
+  pickSave(folder: string | null, name: string): Promise<string | null>;
   confirmClose(title: string): Promise<'save' | 'discard' | 'cancel'>;
   confirmOverwrite(title: string): Promise<boolean>;
   /** Asks whether unsaved changes may be dropped to read the file again. */
@@ -32,6 +36,8 @@ export class Workspace {
   active: Document = $state.raw()!;
   /** Called with the path of every file that is opened or saved under a new name. */
   onFileUsed: (path: string) => void = () => {};
+  /** The file used last, even before the program was started. */
+  lastFile: () => string | null = () => null;
   /** Tabs closed since the start, the latest last, including discarded text. */
   private closed: Document[] = $state.raw([]);
   private readonly saving = new WeakSet<Document>();
@@ -114,6 +120,12 @@ export class Workspace {
     return true;
   }
 
+  /** Where file dialogs start. */
+  private get folder(): string | null {
+    const file = this.active.path ?? this.lastFile();
+    return file === null ? null : folderOf(file);
+  }
+
   get canReopen(): boolean {
     return this.closed.length > 0;
   }
@@ -143,7 +155,7 @@ export class Workspace {
   }
 
   async openPicked() {
-    for (const path of await this.services.pickOpen()) await this.open(path);
+    for (const path of await this.services.pickOpen(this.folder)) await this.open(path);
   }
 
   async open(path: string) {
@@ -223,7 +235,7 @@ export class Workspace {
   }
 
   async saveAs(document: Document): Promise<boolean> {
-    const path = await this.services.pickSave(document.path ?? document.title);
+    const path = await this.services.pickSave(this.folder, document.title);
     if (path === null) return false;
     if (this.documents.some((d) => d !== document && d.path === path)) {
       this.report(new FileError({ kind: 'alreadyOpen' }), path);

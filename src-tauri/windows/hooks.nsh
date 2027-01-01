@@ -1,62 +1,11 @@
-; Offers the program under "Open with" for text files. The file associations of Tauri are not used,
-; because they would make it the default program for these types.
+; Offers the program under "Open with" for text files. Two more obvious ways are avoided on purpose:
+; the file associations of Tauri make it the default program for all of these types, and the key
+; OpenWithProgids does so for types that have no program yet, such as .md on a fresh system.
 
-!define PROGID "smpnote.text"
+!define SMPNOTE_KEY "Software\Classes\Applications\${MAINBINARYNAME}.exe"
 
-!macro SMPNOTE_ADD EXT
-  WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${PROGID}" ""
-  WriteRegStr SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\SupportedTypes" ".${EXT}" ""
-!macroend
-
-!macro SMPNOTE_REMOVE EXT
-  DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${PROGID}"
-!macroend
-
-!macro SMPNOTE_TYPES ACTION
-  !insertmacro ${ACTION} "txt"
-  !insertmacro ${ACTION} "text"
-  !insertmacro ${ACTION} "log"
-  !insertmacro ${ACTION} "md"
-  !insertmacro ${ACTION} "markdown"
-  !insertmacro ${ACTION} "ini"
-  !insertmacro ${ACTION} "cfg"
-  !insertmacro ${ACTION} "conf"
-  !insertmacro ${ACTION} "properties"
-  !insertmacro ${ACTION} "env"
-  !insertmacro ${ACTION} "json"
-  !insertmacro ${ACTION} "yaml"
-  !insertmacro ${ACTION} "yml"
-  !insertmacro ${ACTION} "toml"
-  !insertmacro ${ACTION} "xml"
-  !insertmacro ${ACTION} "csv"
-  !insertmacro ${ACTION} "tsv"
-  !insertmacro ${ACTION} "css"
-  !insertmacro ${ACTION} "js"
-  !insertmacro ${ACTION} "mjs"
-  !insertmacro ${ACTION} "cjs"
-  !insertmacro ${ACTION} "ts"
-  !insertmacro ${ACTION} "tsx"
-  !insertmacro ${ACTION} "jsx"
-  !insertmacro ${ACTION} "py"
-  !insertmacro ${ACTION} "rs"
-  !insertmacro ${ACTION} "c"
-  !insertmacro ${ACTION} "h"
-  !insertmacro ${ACTION} "cpp"
-  !insertmacro ${ACTION} "hpp"
-  !insertmacro ${ACTION} "cs"
-  !insertmacro ${ACTION} "java"
-  !insertmacro ${ACTION} "go"
-  !insertmacro ${ACTION} "php"
-  !insertmacro ${ACTION} "rb"
-  !insertmacro ${ACTION} "sh"
-  !insertmacro ${ACTION} "sql"
-  !insertmacro ${ACTION} "lua"
-  !insertmacro ${ACTION} "diff"
-  !insertmacro ${ACTION} "patch"
-!macroend
-
-!macro SMPNOTE_COMMAND KEY
-  WriteRegStr SHCTX "Software\Classes\${KEY}\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
+!macro SMPNOTE_TYPE EXT
+  WriteRegStr SHCTX "${SMPNOTE_KEY}\SupportedTypes" ".${EXT}" ""
 !macroend
 
 !macro SMPNOTE_REFRESH
@@ -65,18 +14,52 @@
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  WriteRegStr SHCTX "Software\Classes\${PROGID}" "" "Text document"
-  WriteRegStr SHCTX "Software\Classes\${PROGID}\DefaultIcon" "" "$INSTDIR\${MAINBINARYNAME}.exe,0"
-  !insertmacro SMPNOTE_COMMAND "${PROGID}"
-  !insertmacro SMPNOTE_COMMAND "Applications\${MAINBINARYNAME}.exe"
-  WriteRegStr SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe" "FriendlyAppName" "${PRODUCTNAME}"
-  !insertmacro SMPNOTE_TYPES SMPNOTE_ADD
+  WriteRegStr SHCTX "${SMPNOTE_KEY}" "FriendlyAppName" "${PRODUCTNAME}"
+  WriteRegStr SHCTX "${SMPNOTE_KEY}\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
+  !insertmacro SMPNOTE_TYPE "txt"
+  !insertmacro SMPNOTE_TYPE "text"
+  !insertmacro SMPNOTE_TYPE "log"
+  !insertmacro SMPNOTE_TYPE "md"
+  !insertmacro SMPNOTE_TYPE "markdown"
+  !insertmacro SMPNOTE_TYPE "ini"
+  !insertmacro SMPNOTE_TYPE "cfg"
+  !insertmacro SMPNOTE_TYPE "conf"
+  !insertmacro SMPNOTE_TYPE "properties"
+  !insertmacro SMPNOTE_TYPE "env"
+  !insertmacro SMPNOTE_TYPE "json"
+  !insertmacro SMPNOTE_TYPE "yaml"
+  !insertmacro SMPNOTE_TYPE "yml"
+  !insertmacro SMPNOTE_TYPE "toml"
+  !insertmacro SMPNOTE_TYPE "xml"
+  !insertmacro SMPNOTE_TYPE "csv"
+  !insertmacro SMPNOTE_TYPE "tsv"
+  !insertmacro SMPNOTE_TYPE "css"
+  !insertmacro SMPNOTE_TYPE "js"
+  !insertmacro SMPNOTE_TYPE "mjs"
+  !insertmacro SMPNOTE_TYPE "cjs"
+  !insertmacro SMPNOTE_TYPE "ts"
+  !insertmacro SMPNOTE_TYPE "tsx"
+  !insertmacro SMPNOTE_TYPE "jsx"
+  !insertmacro SMPNOTE_TYPE "py"
+  !insertmacro SMPNOTE_TYPE "rs"
+  !insertmacro SMPNOTE_TYPE "c"
+  !insertmacro SMPNOTE_TYPE "h"
+  !insertmacro SMPNOTE_TYPE "cpp"
+  !insertmacro SMPNOTE_TYPE "hpp"
+  !insertmacro SMPNOTE_TYPE "cs"
+  !insertmacro SMPNOTE_TYPE "java"
+  !insertmacro SMPNOTE_TYPE "go"
+  !insertmacro SMPNOTE_TYPE "php"
+  !insertmacro SMPNOTE_TYPE "rb"
+  !insertmacro SMPNOTE_TYPE "sh"
+  !insertmacro SMPNOTE_TYPE "sql"
+  !insertmacro SMPNOTE_TYPE "lua"
+  !insertmacro SMPNOTE_TYPE "diff"
+  !insertmacro SMPNOTE_TYPE "patch"
   !insertmacro SMPNOTE_REFRESH
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
-  !insertmacro SMPNOTE_TYPES SMPNOTE_REMOVE
-  DeleteRegKey SHCTX "Software\Classes\${PROGID}"
-  DeleteRegKey SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe"
+  DeleteRegKey SHCTX "${SMPNOTE_KEY}"
   !insertmacro SMPNOTE_REFRESH
 !macroend

@@ -1,4 +1,5 @@
 pub mod files;
+pub mod geometry;
 pub mod requests;
 pub mod search;
 pub mod session;
@@ -10,6 +11,7 @@ use session::commands::SessionState;
 use settings::SettingsFile;
 use std::{path::PathBuf, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindow};
+use window::WindowPlacement;
 
 pub fn run() {
     tauri::Builder::default()
@@ -29,6 +31,10 @@ pub fn run() {
             let settings = SettingsFile::new(&directory);
             if let Some(window) = app.get_webview_window("main") {
                 window::set_frame(&window, settings.system_title_bar())?;
+                let placement = WindowPlacement::new(&directory);
+                placement.restore(&window)?;
+                let watched = window.clone();
+                window.on_window_event(move |event| placement.handle(&watched, event));
                 show_eventually(window);
             }
             app.manage(settings);

@@ -1,7 +1,9 @@
+import { documentDir } from '@tauri-apps/api/path';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import type { Dialogs } from '../dialog/dialogs.svelte';
 import { openFile, saveFile, type FileError } from '../files';
 import { t } from '../i18n/i18n.svelte';
+import { joinPath } from '../paths';
 import type { WorkspaceServices } from './workspace.svelte';
 
 /** Lets the user pick a folder; null when cancelled. */
@@ -12,8 +14,10 @@ export function createServices(dialogs: Dialogs): WorkspaceServices {
   return {
     openFile,
     saveFile,
-    pickOpen: async () => (await open({ multiple: true })) ?? [],
-    pickSave: (suggestion) => save({ defaultPath: suggestion }),
+    pickOpen: async (folder) =>
+      (await open({ multiple: true, defaultPath: folder ?? (await documentDir()) })) ?? [],
+    pickSave: async (folder, name) =>
+      save({ defaultPath: joinPath(folder ?? (await documentDir()), name) }),
     confirmClose: (title) =>
       dialogs.ask({
         message: t('close.question', { title }),

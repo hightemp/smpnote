@@ -32,6 +32,7 @@ export function createApp({ settings, frame, clipboard, documents, activeId }: E
   const search = new Search(workspace);
   const forms = new Forms();
   const follower = new Follower(workspace, readTail);
+  workspace.lastFile = () => settings.values.recent[0] ?? null;
   workspace.onFileUsed = (path) => settings.addRecent(path);
   const split = new Split(workspace);
   const menus = new Menus(() => view.editor?.focus());

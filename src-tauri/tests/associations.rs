@@ -28,7 +28,7 @@ fn all_systems_offer_the_same_types() {
     let linux = extensions(&associations(LINUX));
     let windows: BTreeSet<String> = HOOKS
         .lines()
-        .filter_map(|line| line.trim().strip_prefix("!insertmacro ${ACTION} \""))
+        .filter_map(|line| line.trim().strip_prefix("!insertmacro SMPNOTE_TYPE \""))
         .map(|rest| rest.trim_end_matches('"').to_owned())
         .collect();
     assert!(linux.contains("txt") && linux.contains("md") && linux.len() > 30);
@@ -42,6 +42,8 @@ fn existing_programs_stay_the_default() {
         assert_eq!(entry["rank"], "Alternate");
     }
     // The associations of Tauri would make the program the default on Windows.
+    // So would this key for types that have no program yet.
+    assert!(!HOOKS.contains("OpenWithProgids\""));
     assert!(!WINDOWS.contains("fileAssociations"));
     assert!(!include_str!("../tauri.conf.json").contains("fileAssociations"));
 }

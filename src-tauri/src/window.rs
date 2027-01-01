@@ -1,6 +1,108 @@
 //! The frame of the main window: our own title bar or the one of the system.
 
-use tauri::{WebviewWindow, command};
+use crate::{
+    files::atomic,
+    geometry::{Placement, Rect, center, fit},
+};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
+use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow, WindowEvent, command};
+
+/// Remembers size and position of the window between launches.
+pub struct WindowPlacement {
+    file: PathBuf,
+    current: Mutex<Option<Placement>>,
+}
+
+impl WindowPlacement {
+    pub fn new(directory: &Path) -> Self {
+        let file = directory.join("window.json");
+        let stored = std::fs::read(&file).ok();
+        let current = stored.and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        Self {
+            file,
+            current: Mutex::new(current),
+        }
+    }
+
+    /// Puts the window where it was, or in the middle of the main screen.
+    pub fn restore(&self, window: &WebviewWindow) -> tauri::Result<()> {
+        let mut monitors = window.available_monitors()?;
+        let main = window.primary_monitor()?;
+        monitors.sort_by_key(|monitor| {
+            main.as_ref()
+                .is_none_or(|main| main.position() != monitor.position())
+        });
+        let areas: Vec<Rect> = monitors
+            .iter()
+            .map(|monitor| {
+                let area = monitor.work_area();
+                Rect {
+                    x: area.position.x,
+                    y: area.position.y,
+                    width: area.size.width,
+                    height: area.size.height,
+                }
+            })
+            .collect();
+        let stored = *self.current.lock().unwrap();
+        let rect = match (stored, areas.first()) {
+            (Some(placement), _) => fit(placement.rect, &areas),
+            (None, Some(area)) => {
+                let size = window.inner_size()?;
+                center(size.width, size.height, *area)
+            }
+            (None, None) => return Ok(()),
+        };
+        window.set_size(PhysicalSize::new(rect.width, rect.height))?;
+        window.set_position(PhysicalPosition::new(rect.x, rect.y))?;
+        if stored.is_some_and(|placement| placement.maximized) {
+            window.maximize()?;
+        }
+        Ok(())
+    }
+
+    pub fn handle(&self, window: &WebviewWindow, event: &WindowEvent) {
+        match event {
+            WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+                let _ = self.note(window);
+            }
+            // Losing the focus is included because the program may be ended without being closed.
+            WindowEvent::Focused(false) | WindowEvent::CloseRequested { .. } => self.store(),
+            _ => {}
+        }
+    }
+
+    fn note(&self, window: &WebviewWindow) -> tauri::Result<()> {
+        if window.is_minimized()? || !window.is_visible()? {
+            return Ok(());
+        }
+        let maximized = window.is_maximized()?;
+        let (position, size) = (window.outer_position()?, window.inner_size()?);
+        let mut current = self.current.lock().unwrap();
+        // A maximized window keeps the place to which it will return.
+        let rect = current.filter(|_| maximized).map_or(
+            Rect {
+                x: position.x,
+                y: position.y,
+                width: size.width,
+                height: size.height,
+            },
+            |placement| placement.rect,
+        );
+        *current = Some(Placement { rect, maximized });
+        Ok(())
+    }
+
+    /// The place of the window is not worth bothering anyone when it cannot be stored.
+    fn store(&self) {
+        if let Some(placement) = *self.current.lock().unwrap() {
+            let _ = serde_json::to_vec(&placement).map(|bytes| atomic::write(&self.file, &bytes));
+        }
+    }
+}
 
 /// Chooses who draws the title bar.
 pub fn set_frame(window: &WebviewWindow, system: bool) -> tauri::Result<()> {

@@ -417,3 +417,23 @@ it('tells which files were used', async () => {
   await workspace.save(workspace.active);
   expect(used).toEqual(['/a', '/b']);
 });
+
+describe('the file dialogs', () => {
+  it('start in the folder of the current file', async () => {
+    await workspace.open('/project/a');
+    await workspace.openPicked();
+    expect(services.pickOpen).toHaveBeenLastCalledWith('/project');
+    await workspace.saveAs(workspace.active);
+    expect(services.pickSave).toHaveBeenLastCalledWith('/project', 'a');
+  });
+
+  it('start in the folder used last, or let the system choose', async () => {
+    await workspace.openPicked();
+    expect(services.pickOpen).toHaveBeenLastCalledWith(null);
+    workspace.lastFile = () => '/other/b';
+    await workspace.openPicked();
+    expect(services.pickOpen).toHaveBeenLastCalledWith('/other');
+    await workspace.saveAs(workspace.active);
+    expect(services.pickSave).toHaveBeenLastCalledWith('/other', 'new 1');
+  });
+});

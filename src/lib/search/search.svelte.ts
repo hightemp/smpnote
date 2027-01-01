@@ -1,6 +1,7 @@
 import type { Text } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { setHighlights } from '../editor/highlights';
+import { folderOf } from '../paths';
 import type { Document } from '../workspace/document.svelte';
 import { fileSearch, type FileMatches, type FileSearch } from './files';
 import type { Workspace } from '../workspace/workspace.svelte';
@@ -108,7 +109,7 @@ export class Search {
       if (!selected.includes('\n')) this.set({ search: selected });
     }
     const { path } = this.workspace.active;
-    if (!this.folder && path) this.folder = path.replace(/[\\/][^\\/]*$/, '') || '/';
+    if (!this.folder && path) this.folder = folderOf(path);
     this.open = true;
     this.focusRequests++;
   }

@@ -17,6 +17,7 @@ import {
 } from '../editor/state';
 import { concernsDocument, repeat, synced } from '../editor/sync';
 import { t } from '../i18n/i18n.svelte';
+import { fileName } from '../paths';
 import type { FileFormat, Fingerprint, OpenedFile } from '../files';
 
 const defaultFormat = (): FileFormat => ({
@@ -287,11 +288,6 @@ export class Document {
 
 function sameFormat(a: FileFormat, b: FileFormat): boolean {
   return a.encoding === b.encoding && a.bom === b.bom && a.eol === b.eol;
-}
-
-function fileName(path: string): string {
-  const windows = /^([a-z]:|\\\\)/i.test(path);
-  return path.split(windows ? /[\\/]/ : '/').pop() || path;
 }
 
 export function lowestFreeNumber(used: readonly unknown[]): number {
