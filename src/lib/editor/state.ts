@@ -9,6 +9,24 @@ import {
 } from '@codemirror/commands';
 import { EditorState, type Extension } from '@codemirror/state';
 import { drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view';
+import { t } from '../i18n/i18n.svelte';
+
+/** All colors come from the theme through CSS variables, so a switch needs no new state. */
+const theme = EditorView.theme({
+  '&': { height: '100%', backgroundColor: 'var(--editor)', color: 'var(--editor-text)' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-scroller': { fontFamily: 'ui-monospace, Consolas, Menlo, monospace', lineHeight: '1.45' },
+  '.cm-content': { caretColor: 'var(--editor-text)', cursor: 'text' },
+  '.cm-cursor': { borderLeftColor: 'var(--editor-text)', borderLeftWidth: '2px' },
+  '.cm-gutters': {
+    border: 'none',
+    backgroundColor: 'var(--gutter)',
+    color: 'var(--line-number)',
+  },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 12px' },
+  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':
+    { background: 'var(--selection)' },
+});
 
 const HISTORY_FIELDS = { history: historyField };
 /** Beyond these sizes (in characters) the undo history is not kept between launches. */
@@ -22,7 +40,8 @@ function extensions(readOnly: boolean): Extension {
     drawSelection(),
     EditorState.allowMultipleSelections.of(true),
     EditorState.readOnly.of(readOnly),
-    EditorView.contentAttributes.of({ 'aria-label': 'Editor' }),
+    EditorView.contentAttributes.of(() => ({ 'aria-label': t('app.editor') })),
+    theme,
     keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
   ];
 }

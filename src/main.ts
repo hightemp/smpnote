@@ -1,26 +1,40 @@
-import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { mount } from 'svelte';
-import App from './App.svelte';
+import AppView from './App.svelte';
 import './app.css';
-import { Dialogs } from './lib/dialog/dialogs.svelte';
+import { createApp } from './lib/app';
+import { disableBrowserUi } from './lib/browser';
+import { t } from './lib/i18n/i18n.svelte';
+import { isMac } from './lib/platform';
+import { applyAppearance, applyToWindow } from './lib/reactions.svelte';
 import { Autosave } from './lib/session/autosave';
 import { loadSession, sessionBackend, type RestoredSession } from './lib/session/backend';
 import { createCloseGuard } from './lib/session/close';
 import { describeProblems, restoreDocuments } from './lib/session/restore';
 import { watchWorkspace } from './lib/session/watch.svelte';
 import { SessionWriter } from './lib/session/writer';
-import { createServices } from './lib/workspace/services';
-import { Workspace } from './lib/workspace/workspace.svelte';
+import { Settings } from './lib/settings/settings.svelte';
+import { createWindowFrame } from './lib/window/frame.svelte';
 
 /** Texts above this many characters take long to write, so they are stored less often. */
 const LARGE_TEXT = 5_000_000;
 
 async function start() {
-  const dialogs = new Dialogs();
-  const tell = (message: string) =>
-    dialogs.ask({ message, buttons: [{ value: 'ok', label: 'OK' }], cancel: 'ok' });
+  disableBrowserUi(window);
+  document.documentElement.dataset.platform = isMac
+    ? 'mac'
+    : navigator.userAgent.includes('Windows')
+      ? 'windows'
+      : 'linux';
+
+  const settings = new Settings(await invoke('load_settings'), (values) => {
+    // Losing a preference is not worth a dialog.
+    invoke('save_settings', { settings: values }).catch(console.error);
+  });
+  applyAppearance(settings);
 
   let session: RestoredSession | null = null;
   let failure: unknown;
@@ -31,23 +45,33 @@ async function start() {
     failure = error;
   }
 
-  const documents = session ? restoreDocuments(session.tabs) : [];
-  const workspace = new Workspace(createServices(dialogs), documents, session?.active);
+  const app = createApp({
+    settings,
+    frame: await createWindowFrame(),
+    clipboard: { read: readText, write: writeText },
+    documents: session ? restoreDocuments(session.tabs) : [],
+    activeId: session?.active,
+  });
+  const { dialogs, workspace } = app;
+
   const writer = new SessionWriter(workspace, sessionBackend, session?.revision ?? 0);
   const autosave = new Autosave(
     () => (session ? writer.save() : Promise.reject(failure)),
-    (error) => void tell(`Unsaved text cannot be stored and may be lost.\n${String(error)}`),
+    (error) => void dialogs.tell(`${t('session.notStored')}\n${String(error)}`),
     () =>
       workspace.active.state.doc.length > LARGE_TEXT
         ? { idle: 3000, max: 15_000 }
         : { idle: 500, max: 2000 },
   );
 
-  mount(App, { target: document.body, props: { dialogs, workspace } });
+  mount(AppView, { target: document.body, props: { app } });
+  applyToWindow(app);
+  await invoke('show_window');
+
   const problems = session
     ? describeProblems(session)
-    : `The previous session cannot be restored, and unsaved text will not be stored.\n${String(failure)}`;
-  if (problems) void tell(problems);
+    : `${t('session.notLoaded')}\n${String(failure)}`;
+  if (problems) void dialogs.tell(problems);
 
   if (session) {
     watchWorkspace(workspace, () => autosave.touch());
@@ -59,10 +83,10 @@ async function start() {
     hasUnsaved: () => workspace.documents.some((d) => d.dirty),
     confirmLoss: async (reason) =>
       (await dialogs.ask({
-        message: `Unsaved text cannot be stored and will be lost.\n${reason}`,
+        message: `${t('session.closeQuestion')}\n${reason}`,
         buttons: [
-          { value: 'cancel', label: 'Cancel' },
-          { value: 'close', label: 'Close anyway' },
+          { value: 'cancel', label: t('dialog.cancel') },
+          { value: 'close', label: t('session.closeAnyway') },
         ],
         cancel: 'cancel',
       })) === 'close',

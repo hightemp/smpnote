@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n.svelte';
 import { Document, lowestFreeNumber } from '../workspace/document.svelte';
 import type { RestoredSession, RestoredTab } from './backend';
 
@@ -18,13 +19,13 @@ export function describeProblems(session: RestoredSession): string | null {
   const paths = (disk: RestoredTab['disk']) =>
     session.tabs.filter((tab) => tab.disk === disk).map((tab) => tab.path ?? '');
   const sections: [string, string[]][] = [
-    ['Changed by another program while you have unsaved text:', paths('changed')],
-    ['No longer on disk, your text is kept:', paths('missing')],
-    ['Could not be reopened:', session.lost],
+    [t('session.changed'), paths('changed')],
+    [t('session.missing'), paths('missing')],
+    [t('session.lost'), session.lost],
   ];
   const lines = sections
     .filter(([, files]) => files.length > 0)
     .map(([title, files]) => [title, ...files].join('\n'));
-  if (session.recovered) lines.unshift('The session was damaged. Everything found was restored.');
+  if (session.recovered) lines.unshift(t('session.recovered'));
   return lines.length > 0 ? lines.join('\n\n') : null;
 }

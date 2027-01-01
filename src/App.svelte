@@ -1,58 +1,77 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import type { App } from './lib/app';
+  import { createKeyHandler } from './lib/commands/keys';
   import DialogHost from './lib/dialog/DialogHost.svelte';
-  import type { Dialogs } from './lib/dialog/dialogs.svelte';
   import { Editor } from './lib/editor/editor';
-  import { shortcut } from './lib/shortcuts';
+  import MenuHost from './lib/menu/MenuHost.svelte';
+  import { editorMenu, mainMenu, tabMenu } from './lib/menu/model';
+  import { isMac } from './lib/platform';
+  import StatusBar from './lib/status/StatusBar.svelte';
+  import TitleBar from './lib/window/TitleBar.svelte';
   import TabBar from './lib/workspace/TabBar.svelte';
-  import type { Workspace } from './lib/workspace/workspace.svelte';
 
-  const { dialogs, workspace }: { dialogs: Dialogs; workspace: Workspace } = $props();
+  const { app }: { app: App } = $props();
+  const { commands, dialogs, frame, menus, settings, view, workspace } = untrack(() => app);
 
-  const actions: Record<string, () => unknown> = {
-    'Mod+N': () => workspace.create(),
-    'Mod+O': () => workspace.openPicked(),
-    'Mod+S': () => workspace.save(workspace.active),
-    'Mod+Alt+S': () => workspace.saveAs(workspace.active),
-    'Mod+Shift+S': () => workspace.saveAll(),
-    'Mod+W': () => workspace.close(workspace.active),
-    'Ctrl+Tab': () => workspace.cycle(1),
-    'Ctrl+Shift+Tab': () => workspace.cycle(-1),
-  };
-
-  function onkeydown(event: KeyboardEvent) {
-    const action = actions[shortcut(event) ?? ''];
-    if (!action) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!dialogs.current) action();
-  }
+  const bar = mainMenu(commands, settings);
+  // On macOS the system menu handles the shortcuts of its items.
+  const keys = isMac
+    ? { next: commands['tabs.next'], previous: commands['tabs.previous'] }
+    : commands;
+  const onkeydown = createKeyHandler(keys, () => dialogs.current !== null);
 
   function attachEditor(node: HTMLElement) {
     // Untracked as a whole: otherwise every edit would re-run this attachment and rebuild the view.
     const editor = untrack(() => new Editor(node, workspace.active));
+    view.editor = editor;
     $effect(() => editor.show(workspace.active));
     $effect(() => {
       if (workspace.active && !dialogs.current) editor.focus();
     });
-    return () => editor.destroy();
+    return () => {
+      view.editor = null;
+      editor.destroy();
+    };
   }
 </script>
 
 <svelte:window onkeydowncapture={onkeydown} />
 
-<TabBar {workspace} />
-<main {@attach attachEditor}></main>
+<div class={['window', { framed: !settings.values.systemTitleBar && !frame.maximized }]}>
+  <TitleBar
+    {frame}
+    {menus}
+    bar={isMac ? null : bar}
+    title={workspace.active.title}
+    custom={!settings.values.systemTitleBar}
+  />
+  <TabBar {workspace} {menus} tabMenu={tabMenu(commands)} />
+  <main
+    oncontextmenu={(event) =>
+      menus.openAt({ x: event.clientX, y: event.clientY }, editorMenu(commands))}
+    {@attach attachEditor}
+  ></main>
+  <StatusBar {workspace} {menus} />
+</div>
+<MenuHost {menus} />
 <DialogHost {dialogs} />
 
 <style>
+  .window {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+  }
+
+  /* Undecorated windows have no edge of their own on Linux. */
+  :global(:root[data-platform='linux']) .framed {
+    border: 1px solid var(--border);
+  }
+
   main {
     flex: 1;
     min-height: 0;
-  }
-
-  main :global(.cm-editor) {
-    height: 100%;
-    outline: none;
   }
 </style>

@@ -2,17 +2,26 @@ import { EditorView } from '@codemirror/view';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import App from './App.svelte';
-import { Dialogs } from './lib/dialog/dialogs.svelte';
-import { createServices } from './lib/workspace/services';
-import { Workspace } from './lib/workspace/workspace.svelte';
+import { createApp } from './lib/app';
+import { Settings } from './lib/settings/settings.svelte';
 
 afterEach(clearMocks);
 
+const clipboard = { read: vi.fn(async () => 'pasted'), write: vi.fn(async () => {}) };
+const frame = {
+  maximized: false,
+  focused: true,
+  minimize: vi.fn(),
+  toggleMaximize: vi.fn(),
+  close: vi.fn(),
+};
+
 function open() {
-  const dialogs = new Dialogs();
-  render(App, { dialogs, workspace: new Workspace(createServices(dialogs)) });
+  const app = createApp({ settings: new Settings({}, vi.fn()), frame, clipboard });
+  render(App, { app });
+  return app;
 }
 
 const editor = () => screen.getByRole('textbox', { name: 'Editor' });
@@ -54,4 +63,35 @@ it('keeps the same editor element while typing', async () => {
   await tick();
   expect(editor()).toBe(before);
   expect(screen.getByRole('tab')).toHaveAccessibleName(/unsaved/);
+});
+
+it('offers every command of the title bar', async () => {
+  const app = open();
+  await fireEvent.click(screen.getByRole('button', { name: 'Maximize' }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Close window' }));
+  expect(frame.toggleMaximize).toHaveBeenCalledOnce();
+  expect(frame.close).toHaveBeenCalledOnce();
+  app.commands['view.systemTitleBar'].run();
+  await tick();
+  expect(screen.queryByRole('button', { name: 'Maximize' })).toBeNull();
+  expect(screen.getByRole('menubar')).toBeInTheDocument();
+});
+
+it('pastes from the context menu of the editor and returns the focus', async () => {
+  open();
+  await fireEvent.contextMenu(editor());
+  await fireEvent.click(await screen.findByRole('menuitem', { name: /Paste/ }));
+  await vi.waitFor(() => expect(editor()).toHaveTextContent('pasted'));
+  expect(editor()).toHaveFocus();
+});
+
+it('closes a tab with the middle button and opens its menu with the right one', async () => {
+  open();
+  await fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
+  const first = screen.getByRole('tab', { name: 'new 1' });
+  await fireEvent.contextMenu(first);
+  expect(first).toHaveAttribute('aria-selected', 'true');
+  expect(await screen.findByRole('menuitem', { name: /Save as/ })).toBeInTheDocument();
+  await fireEvent(first, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+  expect(tabs()).toEqual(['new 2']);
 });

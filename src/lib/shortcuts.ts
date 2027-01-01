@@ -1,4 +1,4 @@
-const isMac = navigator.userAgent.includes('Mac');
+import { isMac } from './platform';
 
 /**
  * Describes a key press like `Mod+Shift+S`, where `Mod` is Cmd on macOS and Ctrl elsewhere.

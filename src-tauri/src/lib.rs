@@ -2,11 +2,13 @@ pub mod files;
 pub mod requests;
 pub mod session;
 pub mod settings;
+pub mod window;
 
 use requests::Requests;
 use session::commands::SessionState;
-use std::path::PathBuf;
-use tauri::{AppHandle, Emitter, Manager, RunEvent};
+use settings::SettingsFile;
+use std::{path::PathBuf, time::Duration};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindow};
 
 pub fn run() {
     tauri::Builder::default()
@@ -18,11 +20,17 @@ pub fn run() {
             },
         ))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .manage(Requests::default())
         .setup(|app| {
-            app.manage(SessionState::open(
-                &data_directory(app.handle())?.join("session"),
-            ));
+            let directory = data_directory(app.handle())?;
+            let settings = SettingsFile::new(&directory);
+            if let Some(window) = app.get_webview_window("main") {
+                window::set_frame(&window, settings.system_title_bar())?;
+                show_eventually(window);
+            }
+            app.manage(settings);
+            app.manage(SessionState::open(&directory.join("session")));
             let arguments: Vec<String> = std::env::args_os()
                 .map(|a| a.to_string_lossy().into_owned())
                 .collect();
@@ -39,6 +47,10 @@ pub fn run() {
             session::commands::load_session,
             session::commands::write_session_tab,
             session::commands::commit_session,
+            settings::load_settings,
+            settings::save_settings,
+            window::set_system_title_bar,
+            window::show_window,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start smpnote")
@@ -69,6 +81,15 @@ fn request_files(app: &AppHandle, paths: Vec<String>) {
         app.state::<Requests>().add(paths);
         let _ = app.emit("files-requested", ());
     }
+}
+
+/// The frontend shows the window when it is ready. Should it fail, a visible broken window is
+/// still better than a program that seems not to start.
+fn show_eventually(window: WebviewWindow) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(10));
+        let _ = window.show();
+    });
 }
 
 fn focus_window(app: &AppHandle) {

@@ -17,9 +17,20 @@ const text = async () => (await (await editor()).text()).trim();
 const tabs = async () => (await app.findAll('[role="tab"]')).map((tab) => tab.trim());
 const unsaved = async () => (await app.findAll('[role="tab"] .dirty')).length;
 
+/** Opens a file like a file manager does; the second process must exit by itself. */
+async function openFromOutside(path) {
+  const second = spawn(application, [path], {
+    env: { ...process.env, SMPNOTE_DATA_DIR: dataDirectory },
+    stdio: 'ignore',
+  });
+  await new Promise((resolve, reject) => second.once('exit', resolve).once('error', reject));
+}
+
 test('everything typed survives a crash and stays unsaved', async () => {
   writeFileSync(file, 'on disk');
-  app = await launch({ args: [file], dataDirectory });
+  app = await launch({ dataDirectory });
+  await eventually(editor);
+  await openFromOutside(file);
   await eventually(async () => assert.deepEqual(await tabs(), ['note.txt']));
   await (await editor()).type('typed ');
   await (await app.find('[aria-label="New tab"]')).click();
@@ -47,12 +58,7 @@ test('undo works across launches', async () => {
 test('a second launch opens its file in the running window', async () => {
   const other = join(directory, 'other.txt');
   writeFileSync(other, 'from outside');
-  const second = spawn(application, [other], {
-    env: { ...process.env, SMPNOTE_DATA_DIR: dataDirectory },
-    stdio: 'ignore',
-  });
-  const exited = new Promise((resolve) => second.once('exit', resolve));
+  await openFromOutside(other);
   await eventually(async () => assert.deepEqual(await tabs(), ['note.txt', 'new 1', 'other.txt']));
   await eventually(async () => assert.equal(await text(), 'from outside'));
-  await exited;
 });

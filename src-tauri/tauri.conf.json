@@ -11,7 +11,16 @@
   },
   "app": {
     "windows": [
-      { "title": "smpnote", "width": 1000, "height": 700, "minWidth": 400, "minHeight": 300 }
+      {
+        "title": "smpnote",
+        "width": 1000,
+        "height": 700,
+        "minWidth": 400,
+        "minHeight": 300,
+        "decorations": false,
+        "visible": false,
+        "hiddenTitle": true
+      }
     ],
     "security": {
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'",

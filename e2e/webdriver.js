@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -56,9 +56,11 @@ export const application = resolve(
 export const temporaryDirectory = () => mkdtempSync(join(tmpdir(), 'smpnote-e2e-'));
 
 /** Starts the built application through tauri-driver. */
-export async function launch({ args = [], dataDirectory = temporaryDirectory() } = {}) {
+export async function launch({ dataDirectory = temporaryDirectory() } = {}) {
+  // Tests look for English labels whatever the language of the system is.
+  writeFileSync(join(dataDirectory, 'settings.json'), '{"language":"en","theme":"light"}');
   const capabilities = {
-    capabilities: { alwaysMatch: { 'tauri:options': { application, args } } },
+    capabilities: { alwaysMatch: { 'tauri:options': { application } } },
   };
   const nativeDriver = process.env.NATIVE_DRIVER;
   const driver = spawn('tauri-driver', nativeDriver ? ['--native-driver', nativeDriver] : [], {
@@ -88,11 +90,45 @@ export async function launch({ args = [], dataDirectory = temporaryDirectory() }
           type: (text) => call('POST', `${session}/element/${id}/value`, { text }),
         };
       },
+      /** Presses the left button over an element, moves by `x` pixels and releases. */
+      async drag(selector, x) {
+        const body = { using: 'css selector', value: selector };
+        const origin = await call('POST', `${session}/element`, body);
+        const move = (x, from, duration) => ({
+          type: 'pointerMove',
+          x,
+          y: 0,
+          origin: from,
+          duration,
+        });
+        const actions = [
+          move(0, origin, 0),
+          { type: 'pointerDown', button: 0 },
+          move(Math.sign(x) * 10, 'pointer', 50),
+          move(x - Math.sign(x) * 10, 'pointer', 100),
+          { type: 'pointerUp', button: 0 },
+        ];
+        const mouse = {
+          type: 'pointer',
+          id: 'mouse',
+          parameters: { pointerType: 'mouse' },
+          actions,
+        };
+        await call('POST', `${session}/actions`, { actions: [mouse] });
+      },
+      css: async (selector, property) => {
+        const body = { using: 'css selector', value: selector };
+        const id = (await call('POST', `${session}/element`, body))[ELEMENT];
+        return call('GET', `${session}/element/${id}/css/${property}`);
+      },
       async findAll(selector) {
         const body = { using: 'css selector', value: selector };
         const found = await call('POST', `${session}/elements`, body);
         return Promise.all(
-          found.map((element) => call('GET', `${session}/element/${element[ELEMENT]}/text`)),
+          found.map((element) =>
+            // The `text` endpoint omits whatever the driver considers clipped.
+            call('GET', `${session}/element/${element[ELEMENT]}/property/textContent`),
+          ),
         );
       },
       /** Ends the program like a crash would: without any chance to save. */

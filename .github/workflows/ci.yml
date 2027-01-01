@@ -77,7 +77,9 @@ jobs:
       # this runner, so a separate test binary sets it. The installer above is not affected.
       - name: Build test binary (Windows)
         if: runner.os == 'Windows'
-        run: pnpm tauri build --no-bundle --config e2e/tauri.windows.conf.json
+        run: |
+          node e2e/windows-config.js e2e-config.json
+          pnpm tauri build --no-bundle --config e2e-config.json
       - name: End-to-end tests (Windows)
         if: runner.os == 'Windows'
         timeout-minutes: 5
