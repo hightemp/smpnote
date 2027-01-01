@@ -25,15 +25,25 @@ pub fn read(path: &Path) -> io::Result<(Vec<u8>, Fingerprint)> {
     // The time is taken first: a concurrent write then shows up as a change, never as "unchanged".
     let modified_ms = modified_ms(&fs::metadata(path)?)?;
     let bytes = fs::read(path)?;
-    let fingerprint = Fingerprint {
-        modified_ms,
-        size: bytes.len() as u64,
-        hash: blake3::hash(&bytes).to_hex().to_string(),
-    };
+    let fingerprint = Fingerprint::new(modified_ms, &bytes);
     Ok((bytes, fingerprint))
 }
 
 impl Fingerprint {
+    fn new(modified_ms: u64, bytes: &[u8]) -> Self {
+        let hash = blake3::hash(bytes).to_hex().to_string();
+        Self {
+            modified_ms,
+            size: bytes.len() as u64,
+            hash,
+        }
+    }
+
+    /// Fingerprint of a file that was just written with `bytes`.
+    pub fn of(path: &Path, bytes: &[u8]) -> io::Result<Self> {
+        Ok(Self::new(modified_ms(&fs::metadata(path)?)?, bytes))
+    }
+
     /// Compares with the file on disk, reading it only when size or time are inconclusive.
     pub fn compare(&self, path: &Path) -> io::Result<DiskState> {
         let metadata = match fs::metadata(path) {
