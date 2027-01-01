@@ -1,6 +1,6 @@
 **This is a test version before 1.0.0.** Please report what does not work.
 
-New in 0.9.3: on Linux the program finds out by itself whether the fast way of drawing works with
+New in 0.9.4: on Linux the program finds out by itself whether the fast way of drawing works with
 your graphics driver, and falls back to a safe one without a visible crash. The settings let you
 choose. Version 0.9.1 crashed at the start with some drivers, NVIDIA among them.
 
@@ -22,7 +22,7 @@ See the [README](https://github.com/hightemp/smpnote#readme) for the features an
 
 **Это пробная версия перед 1.0.0.** Пожалуйста, сообщайте, что не работает.
 
-Новое в 0.9.3: на Linux программа сама узнаёт, работает ли быстрая отрисовка с вашим видеодрайвером,
+Новое в 0.9.4: на Linux программа сама узнаёт, работает ли быстрая отрисовка с вашим видеодрайвером,
 и без видимого падения переходит на надёжную. Выбрать можно и в настройках. Версия 0.9.1 с
 некоторыми драйверами, в том числе NVIDIA, падала при запуске.
 

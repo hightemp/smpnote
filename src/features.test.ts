@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AppView from './App.svelte';
 import { createApp, type App } from './lib/app';
 import { bookmarkedLines } from './lib/editor/bookmarks';
+import { isLinux } from './lib/platform';
 import { Settings } from './lib/settings/settings.svelte';
 
 let app: App;
@@ -147,10 +148,14 @@ describe('settings', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('offer the way of drawing, which exists only on Linux', async () => {
+  it.runIf(isLinux)('offer the way of drawing on Linux', async () => {
     await fireEvent.click(screen.getByRole('radio', { name: 'Safe' }));
     expect(app.settings.values.graphics).toBe('safe');
     expect(screen.getByText(/after a restart of the program/)).toBeInTheDocument();
+  });
+
+  it.skipIf(isLinux)('do not offer the way of drawing elsewhere', () => {
+    expect(screen.queryByRole('radiogroup', { name: 'Drawing' })).toBeNull();
   });
 
   it('change shortcuts by pressing them', async () => {
